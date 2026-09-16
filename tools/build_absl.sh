@@ -58,18 +58,17 @@ NEEDRESTART_MODE=a apt-get install "${APT_ARGS[@]}" --no-install-recommends \
     unzip
 
 # Install dependencies
+# clang-11/llvm-11 packages only exist in Ubuntu 22.04; Ubuntu 24.04 (Noble,
+# used by the rocm/tensorflow base) ships clang-18 instead. Detect and substitute
+# so the upstream Ubuntu 22.04 build keeps clang-11.
 apt-get update "${APT_ARGS[@]}"
-NEEDRESTART_MODE=a apt-get install "${APT_ARGS[@]}" \
-    clang-11 \
-    libclang-11-dev \
-    libgoogle-glog-dev \
-    libgtest-dev \
-    libllvm11 \
-    llvm-11 \
-    llvm-11-dev \
-    llvm-11-linker-tools \
-    python3-dev \
-    zlib1g-dev
+UBUNTU_CODENAME=$(. /etc/os-release && echo "${VERSION_CODENAME:-jammy}")
+if [[ "${UBUNTU_CODENAME}" == "noble" ]] || ! apt-cache show clang-11 &>/dev/null; then
+    CLANG_PKGS=(clang libclang-dev libgoogle-glog-dev libgtest-dev llvm llvm-dev python3-dev zlib1g-dev)
+else
+    CLANG_PKGS=(clang-11 libclang-11-dev libgoogle-glog-dev libgtest-dev libllvm11 llvm-11 llvm-11-dev llvm-11-linker-tools python3-dev zlib1g-dev)
+fi
+NEEDRESTART_MODE=a apt-get install "${APT_ARGS[@]}" "${CLANG_PKGS[@]}"
 
 # Compile and install absl-cpp from source
 git clone https://github.com/abseil/abseil-cpp.git
@@ -84,16 +83,19 @@ cd ../..
 rm -rf abseil-cpp
 
 curl -o get-pip.py https://bootstrap.pypa.io/get-pip.py
-python3 get-pip.py --force-reinstall --user
+# This script runs under sudo (system Python). On PEP 668 "externally managed"
+# environments (Ubuntu 24.04+) the plain --user reinstall is blocked, so retry
+# allowing it. Ubuntu 22.04 succeeds on the first call and never uses the flag.
+python3 get-pip.py --force-reinstall --user \
+  || python3 get-pip.py --force-reinstall --user --break-system-packages
 rm -f get-pip.py
 
 export PATH="$HOME/.local/bin":$PATH
 echo "$(pip3 --version)"
 
-# Install python runtime and test dependencies
-pip3 install \
-    absl-py \
-    parameterized
+# Install python runtime and test dependencies (retry for PEP 668 envs).
+pip3 install absl-py parameterized \
+  || pip3 install --break-system-packages absl-py parameterized
 
 # On GPU machines, this might be necessary because of the reason mentioned in:
 # https://stackoverflow.com/a/74605488

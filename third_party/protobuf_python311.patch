@@ -1,0 +1,76 @@
+# Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
+#
+# protobuf 21.9's C++ Python extension reads PyFrameObject struct members
+# (f_back, f_code, f_globals, f_locals) directly. Python 3.11 made PyFrameObject
+# opaque, so this fails to compile under the ROCm image's Python 3.12. Read the
+# frame through the public accessor API on Python >= 3.11 while leaving the
+# original code path (and therefore the default Python 3.10 build) untouched.
+--- a/python/google/protobuf/pyext/descriptor.cc
++++ b/python/google/protobuf/pyext/descriptor.cc
+@@ -94,5 +94,57 @@ bool _CalledFromGeneratedFile(int stacklevel) {
+ bool _CalledFromGeneratedFile(int stacklevel) {
+ #ifndef PYPY_VERSION
++#if PY_VERSION_HEX >= 0x030b0000
++  // Python 3.11 made PyFrameObject opaque; read its members through the public
++  // accessor API (PyFrame_Get*) instead of the (now hidden) struct fields.
++  PyFrameObject* frame = PyEval_GetFrame();
++  if (frame == nullptr) {
++    return false;
++  }
++  Py_INCREF(frame);
++  while (stacklevel-- > 0) {
++    PyFrameObject* next_frame = PyFrame_GetBack(frame);
++    Py_DECREF(frame);
++    frame = next_frame;
++    if (frame == nullptr) {
++      return false;
++    }
++  }
++  PyCodeObject* frame_code = PyFrame_GetCode(frame);
++  bool result = false;
++  do {
++    if (frame_code->co_filename == nullptr) {
++      break;
++    }
++    char* filename;
++    Py_ssize_t filename_size;
++    if (PyString_AsStringAndSize(frame_code->co_filename, &filename,
++                                 &filename_size) < 0) {
++      // filename is not a string.
++      PyErr_Clear();
++      break;
++    }
++    if ((filename_size < 3) ||
++        (strcmp(&filename[filename_size - 3], ".py") != 0)) {
++      // Cython's stack does not have .py file name and is not at global scope.
++      result = true;
++      break;
++    }
++    if ((filename_size < 7) ||
++        (strcmp(&filename[filename_size - 7], "_pb2.py") != 0)) {
++      // Filename is not ending with _pb2.
++      break;
++    }
++    PyObject* frame_globals = PyFrame_GetGlobals(frame);
++    PyObject* frame_locals = PyFrame_GetLocals(frame);
++    // At global module scope f_globals and f_locals are the same object.
++    result = (frame_globals == frame_locals);
++    Py_XDECREF(frame_globals);
++    Py_XDECREF(frame_locals);
++  } while (false);
++  Py_DECREF(frame_code);
++  Py_DECREF(frame);
++  return result;
++#else
+   // This check is not critical and is somewhat difficult to implement correctly
+   // in PyPy.
+   PyFrameObject* frame = PyEval_GetFrame();
+@@ -135,7 +187,8 @@ bool _CalledFromGeneratedFile(int stacklevel) {
+   if (frame->f_globals != frame->f_locals) {
+     // Not at global module scope
+     return false;
+   }
++#endif
+ #endif
+   return true;
+ }

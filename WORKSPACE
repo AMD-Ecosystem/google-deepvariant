@@ -117,6 +117,10 @@ http_archive(
     name = "com_google_protobuf",
     build_file = "//:third_party/protobuf.BUILD",
     patch_args = ["-p1"],
+    # Version-guarded: makes protobuf's C++ pyext build under Python >= 3.11
+    # (the ROCm image's 3.12); a no-op for the default Python 3.10 build.
+    patch_tool = "patch",
+    patches = ["//:third_party/protobuf_python311.patch"],
     sha256 = "5babb8571f1cceafe0c18e13ddb3be556e87e12ceea3463d6b0d0064e6cc1ac3",
     strip_prefix = "protobuf-21.9",
     url = "https://github.com/protocolbuffers/protobuf/archive/refs/tags/v21.9.zip",
@@ -178,6 +182,22 @@ http_archive(
 load("@org_tensorflow//tensorflow:workspace3.bzl", "tf_workspace3")
 
 tf_workspace3()
+
+# TensorFlow >= 2.19 (used by the ROCm build, which pins TF 2.19.1) added
+# third_party/py/rules_pywrap, whose build files load USE_PYWRAP_RULES and the
+# Python version from @python_version_repo//:py_version.bzl. Upstream TF creates
+# that repository via its hermetic-Python python_init_repositories() setup
+# (per-version requirements_lock files + a hermetic interpreter). DeepVariant
+# builds against the system Python, so we instead supply a minimal stand-in that
+# keeps USE_PYWRAP_RULES = False (the legacy pybind_extension path DeepVariant
+# uses). Defined before tf_workspace2() because the later tf_workspace macros may
+# also reference it. The default TF 2.16.1 CUDA/CPU build never loads this
+# repository, so it is a no-op there.
+load("//third_party:python_version_repo.bzl", "python_version_repo")
+
+python_version_repo(
+    name = "python_version_repo",
+)
 
 load("@org_tensorflow//tensorflow:workspace2.bzl", "tf_workspace2")
 
