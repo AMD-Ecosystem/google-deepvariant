@@ -28,6 +28,8 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
+#
+# Modifications Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
 
 # This installs all the libraries (python, dso, etc) that are needed
 # by DeepVariant at runtime (except for tensorflow, which is special).
@@ -78,24 +80,46 @@ wait_for_dpkg_lock
 
 # See https://askubuntu.com/questions/909277.
 sudo -H DEBIAN_FRONTEND=noninteractive apt-get install "${APT_ARGS[@]}" pkg-config zip zlib1g-dev unzip curl git wget > /dev/null
-sudo -H apt-get install --fix-missing "${APT_ARGS[@]}" python3-distutils > /dev/null
+# python3-distutils was removed in Ubuntu 24.04 (Noble); python3-dev + setuptools
+# provide equivalent coverage. Fall back to them so the script also runs on the
+# Ubuntu 24.04 base used by rocm/tensorflow, while Ubuntu 22.04 is unchanged.
+sudo -H apt-get install --fix-missing "${APT_ARGS[@]}" python3-distutils > /dev/null || \
+  sudo -H apt-get install --fix-missing "${APT_ARGS[@]}" python3-dev python3-setuptools > /dev/null
 
 note_build_stage "Install python3 packaging infrastructure"
 
 # Avoid issue with pip's dependency resolver not accounting for all installed
-# packages.
-sudo -H apt-get install "${APT_ARGS[@]}" "python3-testresources"
+# packages. python3-testresources moved into python3-pkg-resources on Noble.
+sudo -H apt-get install "${APT_ARGS[@]}" "python3-testresources" || \
+  sudo -H apt-get install "${APT_ARGS[@]}" "python3-pkg-resources" > /dev/null || true
 
 # Fix this error:
 # "error: command 'x86_64-linux-gnu-gcc' failed: No such file or directory"
 sudo -H apt-get install "${APT_ARGS[@]}" "gcc"
 
+# python3 is now installed (pulled in by the apt packages above). On PEP 668
+# "externally managed" system Python (Ubuntu 24.04+, used by the ROCm pip path on
+# a plain ubuntu base), pip refuses to install system-wide; this env var makes
+# every pip call below tolerate it. The marker is absent on Ubuntu 22.04 and in
+# the venv-based rocm/tensorflow image, so it stays unset and upstream behavior
+# is unchanged.
+if python3 -c "import os, sysconfig, sys; sys.exit(0 if os.path.exists(os.path.join(sysconfig.get_path('stdlib'), 'EXTERNALLY-MANAGED')) else 1)" 2>/dev/null; then
+  export PIP_BREAK_SYSTEM_PACKAGES=1
+fi
+
 # If we install python3-pip directly, the pip3 version points to:
 #   pip 8.1.1 from /usr/lib/python3/dist-packages (python 3.5)
 # Use the following lines to ensure correct Python version.
-curl -o get-pip.py https://bootstrap.pypa.io/get-pip.py
-python3 get-pip.py --force-reinstall --user
-rm -f get-pip.py
+# A virtualenv-based image (e.g. rocm/tensorflow) already ships a current pip and
+# blocks --user installs, so skip the get-pip.py reinstall when inside a venv.
+if python3 -c "import sys; sys.exit(0 if sys.prefix != sys.base_prefix else 1)" 2>/dev/null; then
+  echo "Already inside a virtualenv - skipping get-pip.py reinstall (pip already current)"
+else
+  curl -o get-pip.py https://bootstrap.pypa.io/get-pip.py
+  python3 get-pip.py --force-reinstall --user \
+    || sudo -H apt-get install "${APT_ARGS[@]}" python3-pip > /dev/null
+  rm -f get-pip.py
+fi
 
 echo "$(python3 --version)"
 
@@ -108,12 +132,21 @@ echo "$(pip3 --version)"
 
 note_build_stage "Install python3 packages"
 
+# Detect the Python minor version so version pins that lack a wheel for newer
+# Python (e.g. 3.12 in the rocm/tensorflow image) can be substituted. On the
+# upstream Ubuntu 22.04 / Python 3.10 base this leaves every pin unchanged.
+PY_MINOR=$(python3 -c "import sys; print(sys.version_info.minor)")
+
 # Altair version 5.5.0 requires typing-extensions>=4.10.0.
 pip3 install "${PIP_ARGS[@]}" 'typing-extensions>=4.10.0'
 pip3 install "${PIP_ARGS[@]}" contextlib2
 pip3 install "${PIP_ARGS[@]}" etils
 pip3 install "${PIP_ARGS[@]}" 'importlib_resources'
-pip3 install "${PIP_ARGS[@]}" 'enum34==1.1.8'
+# enum34 is a backport for Python <3.4; it has no Python 3.12 wheel. Keep it on
+# the upstream Python 3.10 path and skip it only on 3.12+.
+if [[ "${PY_MINOR}" -lt 12 ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'enum34==1.1.8'
+fi
 pip3 install "${PIP_ARGS[@]}" 'sortedcontainers==2.1.0'
 pip3 install "${PIP_ARGS[@]}" 'intervaltree==3.1.0'
 pip3 install "${PIP_ARGS[@]}" 'mock>=2.0.0'
@@ -126,8 +159,16 @@ pip3 install "${PIP_ARGS[@]}" 'clu==0.0.9'
 # files need to be consistent with what TensorFlow needs, which is currently
 # still 3.9.2.
 # Ideally we want to make these protobuf versions all match, eventually.
-pip3 install "${PIP_ARGS[@]}" 'protobuf==4.21.9'
-pip3 install "${PIP_ARGS[@]}" 'argparse==1.4.0'
+# tensorflow-rocm requires protobuf>=5.28 for the runtime_version API, so skip
+# this pin on the ROCm backend; CUDA and CPU builds keep protobuf 4.21.9.
+if [[ "${DV_GPU_BACKEND:-cuda}" != "rocm" ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'protobuf==4.21.9'
+fi
+# argparse is part of the standard library on Python 3; the old 1.4.0 backport
+# has no 3.12 wheel. Keep it on the upstream 3.10 path, skip it on 3.12+.
+if [[ "${PY_MINOR}" -lt 12 ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'argparse==1.4.0'
+fi
 
 # Reason:
 # ========== [Wed Dec 11 19:57:32 UTC 2019] Stage 'Install python3 packages' starting
@@ -143,19 +184,50 @@ pip3 install "${PIP_ARGS[@]}" 'google-api-python-client==2.187.0'
 pip3 install "${PIP_ARGS[@]}" 'google-auth==2.47.0'
 pip3 install "${PIP_ARGS[@]}" 'google-auth-httplib2==0.3.0'
 pip3 install "${PIP_ARGS[@]}" 'httplib2==0.31.0'
-pip3 install "${PIP_ARGS[@]}" 'pandas==1.3.4'
+# pandas 1.3.4 has no Python 3.12 wheel and its setup.py needs pkg_resources;
+# use pandas 2.x on 3.12+. Upstream Python 3.10 keeps 1.3.4.
+if [[ "${PY_MINOR}" -ge 12 ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'pandas>=2.0.0,<3.0.0'
+else
+  pip3 install "${PIP_ARGS[@]}" 'pandas==1.3.4'
+fi
 pip3 install "${PIP_ARGS[@]}" 'altair==5.5.0'
 pip3 install "${PIP_ARGS[@]}" "jsonschema==4.17.3"
-pip3 install "${PIP_ARGS[@]}" 'Pillow==9.5.0'
+# Pillow 9.5.0 has no Python 3.12 wheel and fails to build from source; use
+# Pillow 10.x (ships cp312 wheels) on 3.12+. Upstream Python 3.10 keeps 9.5.0.
+if [[ "${PY_MINOR}" -ge 12 ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'Pillow>=10.1.0'
+else
+  pip3 install "${PIP_ARGS[@]}" 'Pillow==9.5.0'
+fi
 pip3 install "${PIP_ARGS[@]}" 'ipython==8.22.2'
-pip3 install "${PIP_ARGS[@]}" 'pysam==0.20.0'
-pip3 install "${PIP_ARGS[@]}" 'scikit-learn==1.0.2'
-pip3 install "${PIP_ARGS[@]}" 'setuptools==61.0.0'
+# pysam 0.20.0 / scikit-learn 1.0.2 have no Python 3.12 wheel; use newer releases
+# on 3.12+ while keeping the upstream pins on Python 3.10.
+if [[ "${PY_MINOR}" -ge 12 ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'pysam>=0.22.0'
+  pip3 install "${PIP_ARGS[@]}" 'scikit-learn>=1.3.0'
+  pip3 install "${PIP_ARGS[@]}" 'setuptools>=68.0.0'
+else
+  pip3 install "${PIP_ARGS[@]}" 'pysam==0.20.0'
+  pip3 install "${PIP_ARGS[@]}" 'scikit-learn==1.0.2'
+  pip3 install "${PIP_ARGS[@]}" 'setuptools==61.0.0'
+fi
 pip3 install "${PIP_ARGS[@]}" 'packaging==25.0'
 pip3 install "${PIP_ARGS[@]}" 'pyparsing>=3.0.0,<4.0.0'
 # This is to avoid ERROR: No matching distribution found for opencv-python-headless==4.5.2.52.
 # TODO: Make this the same as ${DV_GCP_OPTIMIZED_TF_WHL_VERSION}" later
-pip3 install "${PIP_ARGS[@]}"  "tf-models-official==2.13.1"
+# tf-models-official pulls in tensorflow as a dependency; when TF is preinstalled
+# (rocm/tensorflow base) that would install a second TF wheel over tensorflow-rocm,
+# so skip it there. On Python 3.12+ use >=2.15.0 (2.13.1 has no 3.12 wheel).
+# It is not needed at runtime for call_variants.
+if [[ "${DV_USE_PREINSTALLED_TF:-0}" = "1" ]] || [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]]; then
+  echo "Skipping tf-models-official: not needed at runtime and it pulls the stock CUDA tensorflow wheel (which would clobber tensorflow-rocm)"
+elif [[ "${PY_MINOR}" -ge 12 ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'tf-models-official>=2.15.0' || \
+    echo "WARNING: tf-models-official install failed; continuing (not required at runtime)"
+else
+  pip3 install "${PIP_ARGS[@]}"  "tf-models-official==2.13.1"
+fi
 
 ################################################################################
 # TensorFlow
@@ -185,8 +257,24 @@ else
   else
     # Use the official TF release pip package.
     if [[ "${DV_GPU_BUILD}" = "1" ]]; then
-      echo "Installing GPU-enabled TensorFlow ${DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION} wheel"
-      pip3 install "${PIP_ARGS[@]}" --upgrade "tensorflow[and-cuda]==${DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION}"
+      if [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]]; then
+        # AMD ROCm path: install the ROCm SDK (arch-specific) and TensorFlow-ROCm
+        # from AMD's pip indexes. Unlike the rocm/tensorflow image, this works for
+        # ROCm releases that only ship wheels so far (e.g. a prerelease). Index
+        # URLs, versions, and the gfx arch are set in settings.sh and overridable
+        # via build args (stable ROCm 10.0 by default; point them at the nightly
+        # indexes for a prerelease). Skipped when DV_USE_PREINSTALLED_TF=1 (the
+        # rocm/tensorflow image already ships both).
+        echo "Installing ROCm SDK rocm[libraries,device-${DV_GFX_ARCH}]==${DV_ROCM_VERSION} from ${DV_ROCM_PIP_INDEX}"
+        pip3 install "${PIP_ARGS[@]}" --index-url "${DV_ROCM_PIP_INDEX}" \
+          "rocm[libraries,device-${DV_GFX_ARCH}]==${DV_ROCM_VERSION}"
+        echo "Installing tensorflow-rocm==${DV_TF_ROCM_VERSION} from ${DV_TF_ROCM_PIP_INDEX}"
+        pip3 install "${PIP_ARGS[@]}" --extra-index-url "${DV_TF_ROCM_PIP_INDEX}" \
+          "tensorflow-rocm==${DV_TF_ROCM_VERSION}"
+      else
+        echo "Installing GPU-enabled TensorFlow ${DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION} wheel"
+        pip3 install "${PIP_ARGS[@]}" --upgrade "tensorflow[and-cuda]==${DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION}"
+      fi
     else
       echo "Installing CPU TensorFlow ${DV_TENSORFLOW_STANDARD_CPU_WHL_VERSION} wheel"
       pip3 install "${PIP_ARGS[@]}" --upgrade "tensorflow==${DV_TENSORFLOW_STANDARD_CPU_WHL_VERSION}"
@@ -202,16 +290,39 @@ fi
 # So, forcing a downgrade. This isn't the best solution, but we need it to get
 # our tests pass.
 pip3 install "${PIP_ARGS[@]}" --upgrade 'markupsafe==2.0.1'
-pip3 install "${PIP_ARGS[@]}"  "tf_keras==2.16.0"
+# Keep the legacy Keras 2.x shim in lockstep with the pinned TF version. On ROCm,
+# tf_keras (and earlier packages like clu) declare a dependency on `tensorflow`,
+# so a normal install pulls the stock CUDA tensorflow wheel over the
+# tensorflow-rocm we installed (the GPU is then "not used"). Install tf_keras with
+# --no-deps and force the ROCm wheel back afterwards as a guard.
+if [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]]; then
+  pip3 install "${PIP_ARGS[@]}" --no-deps "tf_keras==2.19.0"
+  echo "Re-asserting tensorflow-rocm==${DV_TF_ROCM_VERSION} (guard against a stock tensorflow pulled in as a transitive dep)"
+  pip3 install "${PIP_ARGS[@]}" --no-deps --force-reinstall \
+    --extra-index-url "${DV_TF_ROCM_PIP_INDEX}" "tensorflow-rocm==${DV_TF_ROCM_VERSION}"
+else
+  pip3 install "${PIP_ARGS[@]}"  "tf_keras==2.16.0"
+fi
 ################################################################################
-# CUDA
+# GPU runtime (CUDA for NVIDIA; ROCm is provided by the base image)
 ################################################################################
 
 note_build_stage "Install CUDA"
 
 # TF 2.16.1 requires CUDA 12.3 and CuDNN 8.9.
 # See https://www.tensorflow.org/install/source#gpu for versions required.
-if [[ "${DV_GPU_BUILD}" = "1" ]]; then
+# ROCm build (DV_GPU_BACKEND=rocm): skip CUDA entirely; the ROCm GPU runtime
+# (ROCm, MIOpen, RCCL) comes from the rocm/tensorflow base image + tensorflow-rocm.
+if [[ "${DV_GPU_BUILD}" = "1" ]] && [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]]; then
+  note_build_stage "ROCm GPU runtime (tensorflow-rocm + ROCm pip SDK)"
+  # The ROCm SDK / tensorflow-rocm wheels bundle the ROCm libraries themselves,
+  # but still depend on a few base system libraries that a prebuilt
+  # rocm/tensorflow image ships yet a plain ubuntu base does not. libnuma is
+  # required by the HIP runtime: without it `import tensorflow` aborts with
+  # "libnuma.so.1: cannot open shared object file".
+  sudo -H NEEDRESTART_MODE=a apt-get install "${APT_ARGS[@]}" libnuma1 > /dev/null
+  rocminfo 2>/dev/null | grep -i 'Marketing Name' || echo "rocminfo not available at build time"
+elif [[ "${DV_GPU_BUILD}" = "1" ]]; then
   if [[ "${DV_INSTALL_GPU_DRIVERS}" = "1" ]]; then
     # This script is only maintained for Ubuntu 22.04.
     echo "Checking for CUDA..."
@@ -258,7 +369,9 @@ note_build_stage "Install TensorRT"
 # Address the issue:
 # 'dlerror: libnvinfer.so.7: cannot open shared object file: No such file or directory'
 # It's unclear whether we need this or not. Setting up to get rid of the errors.
-if [[ "${DV_GPU_BUILD}" = "1" ]]; then
+# TensorRT has no ROCm equivalent and DeepVariant never imports it, so this whole
+# step is skipped on the ROCm backend.
+if [[ "${DV_GPU_BUILD}" = "1" ]] && [[ "${DV_GPU_BACKEND:-cuda}" != "rocm" ]]; then
   pip3 install "${PIP_ARGS[@]}" tensorrt==8.5.3.1
   echo "For debugging:"
   pip3 show tensorrt
@@ -290,13 +403,27 @@ sudo -H NEEDRESTART_MODE=a apt-get install "${APT_ARGS[@]}" libssl-dev libcurl4-
 sudo -H NEEDRESTART_MODE=a apt-get install "${APT_ARGS[@]}" libboost-graph-dev > /dev/null
 
 # Just being safe, downgrade load-bearing dependencies at the end if needed.
-pip3 install "${PIP_ARGS[@]}" 'protobuf==4.21.9'
+# The ROCm backend needs the newer protobuf that tensorflow-rocm ships, so keep
+# this downgrade on CUDA/CPU only.
+if [[ "${DV_GPU_BACKEND:-cuda}" != "rocm" ]]; then
+  pip3 install "${PIP_ARGS[@]}" 'protobuf==4.21.9'
+fi
 
 # internal#comment9
-pip3 install "${PIP_ARGS[@]}" "jax==0.4.35"
+# On ROCm, jax==0.4.35's jaxlib bundles an XLA (xla/xla_data.proto) that collides
+# with the copy inside tensorflow-rocm and aborts `import tensorflow`. Skip this
+# downgrade on ROCm: a newer, non-conflicting jax (pulled transitively by clu) is
+# left in place, and jax is not needed for the TensorFlow-only call_variants GPU
+# path. CUDA/CPU builds keep the pinned 0.4.35.
+if [[ "${DV_GPU_BACKEND:-cuda}" != "rocm" ]]; then
+  pip3 install "${PIP_ARGS[@]}" "jax==0.4.35"
+fi
 
 note_build_stage "Linking Cuda and TF shared libraries"
-if [[ "${DV_GPU_BUILD}" = "1" ]]; then
+# The NVIDIA symlink step wires ../nvidia/*/lib/*.so* into the TF package dir.
+# tensorflow-rocm ships its ROCm libraries directly and has no nvidia/ wheel dir,
+# so this step runs for CUDA builds only.
+if [[ "${DV_GPU_BUILD}" = "1" ]] && [[ "${DV_GPU_BACKEND:-cuda}" != "rocm" ]]; then
   echo "####### For debugging linking of shared libraries in GPU build:"
   # Adding symbolic links to NVIDIA shared libraries. https://www.tensorflow.org/install/pip
   TENSORFLOW_DIR=$(dirname "$(python3 -c 'print(__import__("tensorflow").__file__)')")

@@ -38,6 +38,106 @@ source settings.sh
 
 set -e
 
+# ROCm/venv builds: the venv ships protobuf 4.x (upb backend) while Bazel's
+# bundled com_google_protobuf uses the C extension backend.  Both registering the
+# same .proto descriptors triggers a CHECK-fail SIGABRT at build time.  Force the
+# pure-Python upb backend so only one descriptor database is active.  Only needed
+# for the ROCm backend; CUDA/CPU builds are left untouched.
+if [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]]; then
+  export PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=upb
+  # TensorFlow-ROCm loads the pip-installed ROCm SDK shared libs; put them on the
+  # loader path so `import tensorflow` (used here to query TF's build flags) works.
+  _rocm_core=$(python3 -c "import importlib.util, os; s=importlib.util.find_spec('_rocm_sdk_core'); print(os.path.dirname(s.origin) if s and s.origin else '')" 2>/dev/null)
+  _rocm_libs=$(python3 -c "import importlib.util, os; s=importlib.util.find_spec('_rocm_sdk_libraries'); print(os.path.dirname(s.origin) if s and s.origin else '')" 2>/dev/null)
+  if [[ -n "${_rocm_core}" ]]; then
+    export LD_LIBRARY_PATH="${_rocm_core}/lib:${_rocm_core}/lib/rocm_sysdeps/lib:${_rocm_libs}/lib:${LD_LIBRARY_PATH:-}"
+  fi
+fi
+
+# The pybind extensions must be compiled against the same CPython the runtime
+# image ships, or `import` fails with "module was compiled for Python X, but the
+# interpreter version is Y". DeepVariant's WORKSPACE pins Bazel's hermetic build
+# Python to 3.10 (correct for the default ubuntu:22.04 CPU image); on the ROCm
+# image (ubuntu:24.04 -> 3.12) retarget it to the image's actual Python. Runs
+# post-COPY (see the CUDA/NCCL note below); no-op on the default build.
+if [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]]; then
+  runtime_pyver=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+  echo "Retargeting Bazel hermetic Python toolchain to ${runtime_pyver} (ROCm runtime image Python)."
+  sed -i -E "s|(python_version = )\"[0-9]+\.[0-9]+\"|\1\"${runtime_pyver}\"|g" WORKSPACE
+fi
+
+# TF >= 2.19 (used by the ROCm build) moved CUDA/NCCL repository configuration out
+# of tf_workspace2() into explicit hermetic init calls that each consuming
+# project's WORKSPACE must make. Our WORKSPACE predates this, so
+# @local_config_cuda / @local_config_nccl (loaded unconditionally at the top of
+# TF's tensorflow.bzl) are undefined on TF 2.19 -- even though DeepVariant's
+# binaries are CPU-only (the GPU is used only via the tensorflow-rocm runtime
+# wheel). @local_config_rocm is still provided by tf_workspace2(), so only
+# CUDA/NCCL are added here. This lives here (not build-prereq.sh) because the
+# Dockerfile re-copies the source over the prereq stage before this runs, which
+# would clobber a WORKSPACE edit made earlier. With no CUDA requested,
+# cuda_configure yields an empty stub (no CUDA download). Idempotent via the
+# cuda_configure guard; only the ROCm build (TF 2.19) is affected.
+if [[ "${DV_GPU_BACKEND:-cuda}" = "rocm" ]] && \
+   ! grep -q 'cuda_configure(name = "local_config_cuda")' WORKSPACE; then
+  echo "Appending TF >= 2.19 hermetic CUDA/NCCL init to WORKSPACE (moved out of tf_workspace2())."
+  cat >> WORKSPACE <<'EOF'
+
+# --- Added by build_release_binaries.sh for TF >= 2.19 (ROCm build) -----------
+# TF >= 2.19 requires the hermetic CUDA/NCCL repositories to be initialized
+# explicitly here (they used to be set up inside tf_workspace2()). TF's
+# tensorflow.bzl load()s @local_config_cuda / @local_config_nccl unconditionally,
+# so they must exist even though DeepVariant is built CPU-only. With no CUDA
+# requested, cuda_configure yields an empty stub (no CUDA download).
+load(
+    "@local_tsl//third_party/gpus/cuda/hermetic:cuda_json_init_repository.bzl",
+    "cuda_json_init_repository",
+)
+
+cuda_json_init_repository()
+
+load(
+    "@cuda_redist_json//:distributions.bzl",
+    "CUDA_REDISTRIBUTIONS",
+    "CUDNN_REDISTRIBUTIONS",
+)
+load(
+    "@local_tsl//third_party/gpus/cuda/hermetic:cuda_redist_init_repositories.bzl",
+    "cuda_redist_init_repositories",
+    "cudnn_redist_init_repository",
+)
+
+cuda_redist_init_repositories(
+    cuda_redistributions = CUDA_REDISTRIBUTIONS,
+)
+
+cudnn_redist_init_repository(
+    cudnn_redistributions = CUDNN_REDISTRIBUTIONS,
+)
+
+load(
+    "@local_tsl//third_party/gpus/cuda/hermetic:cuda_configure.bzl",
+    "cuda_configure",
+)
+
+cuda_configure(name = "local_config_cuda")
+
+load(
+    "@local_tsl//third_party/nccl/hermetic:nccl_redist_init_repository.bzl",
+    "nccl_redist_init_repository",
+)
+
+nccl_redist_init_repository()
+
+load(
+    "@local_tsl//third_party/nccl/hermetic:nccl_configure.bzl",
+    "nccl_configure",
+)
+
+nccl_configure(name = "local_config_nccl")
+EOF
+fi
+
 # Bazel's --build_python_zip replaces our carefully engineered symbolic links
 # with copies.  This function puts the symbolic links back.
 function fix_zip_file {

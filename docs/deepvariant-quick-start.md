@@ -180,6 +180,24 @@ sudo docker run --gpus 1 \
   ...
 ```
 
+### AMD Instinct GPUs (ROCm)
+
+DeepVariant also runs on AMD Instinct GPUs via AMD's ROCm build of TensorFlow.
+The `call_variants` story is identical (it is the only GPU stage). Build a ROCm
+GPU image from source as described in
+[Building for AMD Instinct GPUs (ROCm)](deepvariant-build-test.md#building-for-amd-instinct-gpus-rocm),
+then run it with the ROCm device flags instead of `--gpus`:
+
+```bash
+sudo docker run \
+  --device=/dev/kfd --device=/dev/dri --group-add=video \
+  -v "${INPUT_DIR}":"/input" \
+  -v "${OUTPUT_DIR}:/output" \
+  deepvariant_gpu \
+  /opt/deepvariant/bin/run_deepvariant \
+  ...
+```
+
 ## Notes on Singularity
 
 ### CPU version

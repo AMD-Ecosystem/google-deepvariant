@@ -113,7 +113,9 @@ To see all flags you can use, run: `docker run
 google/deepvariant:"${BIN_VERSION}"`
 
 If you're using GPUs, or want to use Singularity instead, see
-[Quick Start](docs/deepvariant-quick-start.md) for more details.
+[Quick Start](docs/deepvariant-quick-start.md) for more details. AMD Instinct
+GPUs are supported via AMD's ROCm build of TensorFlow; see
+[Building for AMD Instinct GPUs (ROCm)](docs/deepvariant-build-test.md#building-for-amd-instinct-gpus-rocm).
 
 If you are running on a machine with a GPU, an experimental mode is available
 that enables running the `make_examples` stage on the CPU while the

@@ -26,6 +26,8 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
+#
+# Modifications Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
 
 # Source this file---these options are needed for TF config and for
 # successive bazel runs.
@@ -34,13 +36,24 @@
 # will skip the installation of TensorFlow.
 export DV_USE_PREINSTALLED_TF="${DV_USE_PREINSTALLED_TF:-0}"
 
+# GPU backend selector for GPU builds (DV_GPU_BUILD=1): "cuda" (default, NVIDIA)
+# or "rocm" (AMD Instinct). Controls which TensorFlow wheel + GPU runtime
+# run-prereq.sh installs and which TensorFlow version is pinned below. It has no
+# effect on CPU-only builds, and leaving it at the default keeps the NVIDIA/CPU
+# behavior identical to upstream.
+export DV_GPU_BACKEND="${DV_GPU_BACKEND:-cuda}"
+
 export TF_NEED_GCP=1
 
 export CUDNN_INSTALL_PATH="/usr/lib/x86_64-linux-gnu"
 
 # The version of bazel we want to build DeepVariant.
 # https://www.tensorflow.org/install/source#tested_build_configurations
-DV_BAZEL_VERSION="6.5.0" # Tested version for TF 2.16.1.
+# Both the CUDA/CPU TF source tag (2.16.1) and the ROCm TF source tag (2.19.1)
+# build with Bazel 6.5.0 and the legacy WORKSPACE model, so a single version
+# covers both backends. (TF 2.20+ require Bazel 7 / Bzlmod, which DeepVariant's
+# WORKSPACE-based build does not support.)
+export DV_BAZEL_VERSION="6.5.0"
 
 # We need to make sure that $HOME/bin is first in the binary search path so that
 # `bazel` will find the latest version of bazel installed in the user's home
@@ -68,15 +81,45 @@ export DV_TF_NIGHTLY_BUILD="${DV_TF_NIGHTLY_BUILD:-0}"
 # code we use at runtime.
 if [[ "${DV_TF_NIGHTLY_BUILD}" = "1" ]]; then
   export DV_CPP_TENSORFLOW_TAG="master"
+elif [[ "${DV_GPU_BACKEND}" = "rocm" ]]; then
+  # ROCm build: pin to TF 2.19.1, the lowest tensorflow-rocm version AMD ships on
+  # its pip index (rocm10.0.0, cp312). 2.19.1 is the last TF that builds with
+  # Bazel 6.5.0 and the legacy WORKSPACE model (2.20+ require Bazel 7 / Bzlmod,
+  # which DeepVariant's WORKSPACE build does not support), and it is the closest
+  # available ROCm wheel to DeepVariant's native TF 2.16.1, minimizing C++ API
+  # drift. The C++ TF-API tag, the runtime wheel versions below, and tf_keras
+  # (run-prereq.sh) MUST all match this single TF version so the host C++ ABI
+  # stays coherent with the runtime wheel.
+  export DV_CPP_TENSORFLOW_TAG="v2.19.1"
 else
   export DV_CPP_TENSORFLOW_TAG="v2.16.1"
 fi
 # These WHL_VERSIONs determine the Python version of TensorFlow we use.
-export DV_GCP_OPTIMIZED_TF_WHL_VERSION="2.16.1"
-export DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION="2.16.1"
-export DV_TENSORFLOW_STANDARD_CPU_WHL_VERSION="2.16.1"
+if [[ "${DV_GPU_BACKEND}" = "rocm" ]]; then
+  # AMD ROCm TensorFlow (tensorflow-rocm), not the CUDA tensorflow[and-cuda] wheel.
+  export DV_GCP_OPTIMIZED_TF_WHL_VERSION="2.19.1"
+  export DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION="2.19.1"
+  export DV_TENSORFLOW_STANDARD_CPU_WHL_VERSION="2.19.1"
+else
+  export DV_GCP_OPTIMIZED_TF_WHL_VERSION="2.16.1"
+  export DV_TENSORFLOW_STANDARD_GPU_WHL_VERSION="2.16.1"
+  export DV_TENSORFLOW_STANDARD_CPU_WHL_VERSION="2.16.1"
+fi
+
+# ROCm pip-install parameters (used when DV_GPU_BACKEND=rocm and
+# DV_USE_PREINSTALLED_TF=0: install the ROCm SDK + TensorFlow-ROCm from AMD's pip
+# indexes on a plain ubuntu base, instead of depending on the rocm/tensorflow
+# image). All are overridable via build args so a prerelease ROCm that only ships
+# wheels (e.g. 10.1 nightly) can be targeted before its base image exists.
+# Defaults target ROCm 10.0 stable + TensorFlow 2.19.1 for gfx950.
+export DV_ROCM_VERSION="${DV_ROCM_VERSION:-10.0.0}"
+export DV_GFX_ARCH="${DV_GFX_ARCH:-gfx950}"
+export DV_ROCM_PIP_INDEX="${DV_ROCM_PIP_INDEX:-https://stable.repo.amd.com/rocm/whl-next/}"
+export DV_TF_ROCM_VERSION="${DV_TF_ROCM_VERSION:-2.19.1+rocm10.0.0}"
+export DV_TF_ROCM_PIP_INDEX="${DV_TF_ROCM_PIP_INDEX:-https://rocm.frameworks.amd.com/whl-multi-arch/}"
+
 export TF_NEED_CLANG=0
-# This is needed for TF 2.16.1 to keep using Keras 2.x.
+# This is needed for TF 2.16+ to keep using Keras 2.x.
 export TF_USE_LEGACY_KERAS=1
 
 # Set this to 1 to use DeepVariant with GPUs. Set it to an already existing
@@ -95,7 +138,7 @@ export GCP_OPTIMIZED_TF_WHL_CURL_PATH="${DV_PACKAGE_CURL_PATH}/tensorflow"
 # Docker image, it shouldn't be necessary.
 export DV_INSTALL_GPU_DRIVERS="${DV_INSTALL_GPU_DRIVERS:-0}"
 
-export PYTHON_VERSION=3.10
+export PYTHON_VERSION="${PYTHON_VERSION:-3.10}"
 # shellcheck disable=SC2155
 export PYTHON_BIN_PATH="$(which python${PYTHON_VERSION})"
 export PYTHON_LIB_PATH="/usr/local/lib/python${PYTHON_VERSION}/dist-packages"

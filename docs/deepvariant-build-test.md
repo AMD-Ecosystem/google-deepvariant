@@ -44,3 +44,49 @@ numpy and Tensorflow to be installed:
 
 Advanced users may want to edit the settings.sh file before building. It
 contains options for configuring TensorFlow, CUDA, GPU usage, etc.
+
+## Building for AMD Instinct GPUs (ROCm)
+
+DeepVariant's only GPU-accelerated stage is `call_variants`, which runs through
+TensorFlow. On AMD Instinct GPUs this uses AMD's ROCm build of TensorFlow
+(`tensorflow-rocm`); no DeepVariant model or kernel code changes are needed, and
+the default NVIDIA/CUDA and CPU builds are unaffected.
+
+Select the ROCm backend with `DV_GPU_BACKEND=rocm`. On a plain `ubuntu:24.04`
+base, `run-prereq.sh` pip-installs the ROCm SDK and AMD's ROCm build of
+TensorFlow (`tensorflow-rocm`) from AMD's package indexes -- so no CUDA/cuDNN or
+TensorRT is installed, and there is no dependency on an AMD prebuilt image (which
+usually lags a new ROCm release, whereas the wheels are published earlier):
+
+```shell
+sudo docker build \
+  --build-arg=FROM_IMAGE=ubuntu:24.04 \
+  --build-arg=DV_GPU_BUILD=1 \
+  --build-arg=DV_GPU_BACKEND=rocm \
+  --build-arg=PYTHON_VERSION=3.12 \
+  --build-arg=DV_GFX_ARCH=gfx950 \
+  -t deepvariant_gpu .
+```
+
+The ROCm build pins TensorFlow to **2.19.1** (`settings.sh`): it is the lowest
+`tensorflow-rocm` version on AMD's index and the last TF that builds with Bazel
+6.5.0 and the legacy WORKSPACE model that DeepVariant uses (TF 2.20+ require
+Bazel 7 / Bzlmod). It is also the closest ROCm wheel to DeepVariant's native TF
+2.16.1, keeping the C++ ABI drift small. The ROCm version, gfx arch, and pip
+indexes are all overridable via build args, so a prerelease ROCm that only ships
+wheels can be targeted before its base image exists -- for example ROCm 10.1:
+
+```shell
+  --build-arg=DV_ROCM_VERSION=10.1.0 \
+  --build-arg=DV_ROCM_PIP_INDEX=https://nightly.repo.amd.com/rocm/whl-next/ \
+  --build-arg=DV_TF_ROCM_VERSION=2.19.1+rocm10.1.0 \
+  --build-arg=DV_TF_ROCM_PIP_INDEX=https://rocm.frameworks-devreleases.amd.com/whl-multi-arch-staging
+```
+
+Reusing an AMD prebuilt `rocm/tensorflow` image instead
+(`--build-arg=DV_USE_PREINSTALLED_TF=1`) is only supported when that image's
+TensorFlow matches `DV_CPP_TENSORFLOW_TAG` in `settings.sh`; images shipping TF
+2.20+ additionally require a Bazel 7 / Bzlmod migration of DeepVariant's
+WORKSPACE build and are not supported by the current scripts. See the
+[Notes on GPU image](deepvariant-quick-start.md#amd-instinct-gpus-rocm) for
+running the resulting image.
