@@ -7,16 +7,16 @@
 # Example command:
 # $ git clone https://github.com/google/deepvariant.git
 # $ cd deepvariant
-# $ sudo docker build -t deepvariant .
+# $ sudo docker build -f Dockerfile.rocm -t deepvariant .
 #
 # To build for GPU on NVIDIA (CUDA), use a command like:
-# $ sudo docker build --build-arg=FROM_IMAGE=nvidia/cuda:12.3.2-cudnn9-devel-ubuntu22.04 --build-arg=DV_GPU_BUILD=1 -t deepvariant_gpu .
+# $ sudo docker build -f Dockerfile.rocm --build-arg=FROM_IMAGE=nvidia/cuda:12.3.2-cudnn9-devel-ubuntu22.04 --build-arg=DV_GPU_BUILD=1 -t deepvariant_gpu .
 #
 # To build for GPU on AMD Instinct (ROCm), select the ROCm backend on a plain
 # ubuntu:24.04 base; run-prereq.sh pip-installs the ROCm SDK + TensorFlow-ROCm
 # from AMD's indexes (so it also works for a prerelease ROCm that has wheels but
 # no base image yet). Defaults target ROCm 10.0 / TF 2.19.1 / gfx950:
-# $ sudo docker build --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t deepvariant_gpu .
+# $ sudo docker build -f Dockerfile.rocm --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t deepvariant_gpu .
 #
 # For a prerelease ROCm (e.g. 10.1) point the indexes/versions at the nightly
 # channels, for example:

@@ -7,14 +7,14 @@
 # Example command:
 # $ git clone https://github.com/google/deepvariant.git
 # $ cd deepvariant
-# $ sudo docker build -f Dockerfile.pangenome_aware_deepvariant -t pangenome_aware_deepvariant .
+# $ sudo docker build -f Dockerfile.pangenome_aware_deepvariant.rocm -t pangenome_aware_deepvariant .
 #
 # To build for GPU on NVIDIA (CUDA), use a command like:
-# $ sudo docker build -f Dockerfile.pangenome_aware_deepvariant --build-arg=FROM_IMAGE=nvidia/cuda:12.3.2-cudnn9-devel-ubuntu22.04 --build-arg=DV_GPU_BUILD=1 -t pangenome_aware_deepvariant_gpu .
+# $ sudo docker build -f Dockerfile.pangenome_aware_deepvariant.rocm --build-arg=FROM_IMAGE=nvidia/cuda:12.3.2-cudnn9-devel-ubuntu22.04 --build-arg=DV_GPU_BUILD=1 -t pangenome_aware_deepvariant_gpu .
 #
 # To build for GPU on AMD Instinct (ROCm) - pip-installs ROCm + TensorFlow-ROCm
 # on a plain ubuntu:24.04 base (also works for a prerelease ROCm that only has wheels):
-# $ sudo docker build -f Dockerfile.pangenome_aware_deepvariant --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t pangenome_aware_deepvariant_gpu .
+# $ sudo docker build -f Dockerfile.pangenome_aware_deepvariant.rocm --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t pangenome_aware_deepvariant_gpu .
 
 
 ARG FROM_IMAGE=ubuntu:22.04
