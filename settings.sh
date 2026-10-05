@@ -122,7 +122,8 @@ export DV_ROCM_PIP_PRE="${DV_ROCM_PIP_PRE:-}"
 # passed per stream by aisw-ci-builder-tester) take precedence when ROCM_CHANNEL is
 # set. The ROCm SDK then comes from ROCM_INDEX_URL and tensorflow-rocm is matched
 # to it ("auto"): with ROCM_VERSION empty, the newest ROCm on the channel that has
-# a tensorflow-rocm ${DV_TF_ROCM_BASE_VERSION} build is used (see run-prereq.sh).
+# a tensorflow-rocm ${DV_TF_ROCM_BASE_VERSION} build is used; if none is found,
+# ROCm ${DV_ROCM_FALLBACK_VERSION} from the stable index (see run-prereq.sh).
 if [[ -n "${ROCM_CHANNEL:-}" ]]; then
   export DV_ROCM_PIP_INDEX="${ROCM_INDEX_URL:-${DV_ROCM_PIP_INDEX}}"
   export DV_ROCM_VERSION="${ROCM_VERSION:-}"
@@ -133,6 +134,9 @@ if [[ -n "${ROCM_CHANNEL:-}" ]]; then
   fi
   export DV_TF_ROCM_BASE_VERSION="${DV_TF_ROCM_BASE_VERSION:-2.19.1}"
   export DV_TF_ROCM_VERSION="auto"
+  # Used when the channel/version has no ROCm with a matching tensorflow-rocm build.
+  export DV_ROCM_FALLBACK_VERSION="${DV_ROCM_FALLBACK_VERSION:-10.0.0}"
+  export DV_ROCM_FALLBACK_PIP_INDEX="${DV_ROCM_FALLBACK_PIP_INDEX:-https://stable.repo.amd.com/rocm/whl-next/}"
   if [[ "${ROCM_CHANNEL}" = "prerelease" && "${DV_TF_ROCM_PIP_INDEX}" != *staging* ]]; then
     export DV_TF_ROCM_PIP_INDEX="${DV_TF_ROCM_PIP_INDEX} https://rocm.frameworks-devreleases.amd.com/whl-multi-arch-staging/"
   fi

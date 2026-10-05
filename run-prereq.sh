@@ -271,12 +271,15 @@ else
           # links librocm_smi64, gone in ROCm 10.1), so pick a ROCm/TF pair whose
           # TF local tag matches: DV_ROCM_VERSION if set, else the newest ROCm on
           # DV_ROCM_PIP_INDEX that has a tensorflow-rocm DV_TF_ROCM_BASE_VERSION build.
-          read -r DV_ROCM_VERSION DV_TF_ROCM_VERSION < <(python3 - \
+          # If nothing is found, fall back to ROCm DV_ROCM_FALLBACK_VERSION from
+          # DV_ROCM_FALLBACK_PIP_INDEX (the validated stable pair).
+          read -r DV_ROCM_VERSION DV_TF_ROCM_VERSION ROCM_PICK < <(python3 - \
               "${DV_TF_ROCM_BASE_VERSION}" "${DV_ROCM_VERSION}" "${DV_ROCM_PIP_PRE}" \
-              "${DV_ROCM_PIP_INDEX}" ${DV_TF_ROCM_PIP_INDEX} <<'EOF'
+              "${DV_ROCM_FALLBACK_VERSION}" "${DV_ROCM_PIP_INDEX}" ${DV_TF_ROCM_PIP_INDEX} <<'EOF'
 import re, sys, urllib.request
 from pip._vendor.packaging.version import Version
-tf, want_rocm, pre, rocm_index, tf_indexes = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
+tf, want_rocm, pre, fallback, rocm_index, tf_indexes = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6:]
+want_rocm = want_rocm.split("-")[0]  # image tags like "10.0.0-4-system"
 
 def page(index, project):
     try:
@@ -299,16 +302,23 @@ if pre != "--pre":
 candidates = sorted(candidates, key=Version, reverse=True)
 for rocm in candidates:
     if rocm in tf_builds:
-        print(rocm, tf_builds[rocm]); sys.exit(0)
-print(f"ERROR: no tensorflow-rocm {tf} build for ROCm {want_rocm or '(any)'} on {rocm_index}"
+        print(rocm, tf_builds[rocm], "match"); sys.exit(0)
+print(f"WARNING: no tensorflow-rocm {tf} build for ROCm {want_rocm or '(any)'} on {rocm_index}"
       f" (ROCm found there: {', '.join(candidates[:3]) or 'none'});"
-      f" tensorflow-rocm {tf} exists for ROCm: {', '.join(sorted(tf_builds, key=Version)) or 'none'}",
-      file=sys.stderr)
+      f" tensorflow-rocm {tf} exists for ROCm: {', '.join(sorted(tf_builds, key=Version)) or 'none'}."
+      f" Falling back to ROCm {fallback}.", file=sys.stderr)
+if fallback in tf_builds:
+    print(fallback, tf_builds[fallback], "fallback")
 EOF
 ) || true
           if [[ -z "${DV_TF_ROCM_VERSION}" ]]; then
-            echo "ERROR: cannot pair the ROCm SDK with a tensorflow-rocm build (see above)." >&2
+            echo "ERROR: no tensorflow-rocm ${DV_TF_ROCM_BASE_VERSION} build for ROCm ${DV_ROCM_FALLBACK_VERSION} either (see above)." >&2
             exit 1
+          fi
+          if [[ "${ROCM_PICK}" = "fallback" ]]; then
+            DV_ROCM_PIP_INDEX="${DV_ROCM_FALLBACK_PIP_INDEX}"
+            DV_ROCM_PIP_PRE=""
+            export DV_ROCM_PIP_INDEX DV_ROCM_PIP_PRE
           fi
           export DV_ROCM_VERSION DV_TF_ROCM_VERSION
           echo "Selected ROCm SDK ${DV_ROCM_VERSION} + tensorflow-rocm ${DV_TF_ROCM_VERSION}"
