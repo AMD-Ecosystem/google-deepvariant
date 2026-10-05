@@ -50,6 +50,16 @@ ARG DV_GFX_ARCH=gfx950
 ARG DV_ROCM_PIP_INDEX=https://stable.repo.amd.com/rocm/whl-next/
 ARG DV_TF_ROCM_VERSION=2.19.1+rocm10.0.0
 ARG DV_TF_ROCM_PIP_INDEX=https://rocm.frameworks.amd.com/whl-multi-arch/
+# ROCm-stream args passed by the AISS CI builder (aisw-ci-builder-tester). When
+# ROCM_CHANNEL is set they take precedence over the DV_ROCM_* values above:
+#   ROCM_INDEX_URL -> ROCm SDK pip index (stable or nightly TheRock index)
+#   ROCM_VERSION   -> ROCm SDK version; empty = newest on ROCM_INDEX_URL
+#   ROCM_PIP_PRE   -> "--pre" for a prerelease channel
+# tensorflow-rocm is then matched to the installed ROCm (see settings.sh).
+ARG ROCM_CHANNEL=
+ARG ROCM_INDEX_URL=
+ARG ROCM_VERSION=
+ARG ROCM_PIP_PRE=
 ARG VERSION=1.10.0
 ARG TF_ENABLE_ONEDNN_OPTS=1
 
@@ -118,6 +128,14 @@ ARG DV_TF_ROCM_VERSION
 ENV DV_TF_ROCM_VERSION=${DV_TF_ROCM_VERSION}
 ARG DV_TF_ROCM_PIP_INDEX
 ENV DV_TF_ROCM_PIP_INDEX=${DV_TF_ROCM_PIP_INDEX}
+ARG ROCM_CHANNEL
+ENV ROCM_CHANNEL=${ROCM_CHANNEL}
+ARG ROCM_INDEX_URL
+ENV ROCM_INDEX_URL=${ROCM_INDEX_URL}
+ARG ROCM_VERSION
+ENV ROCM_VERSION=${ROCM_VERSION}
+ARG ROCM_PIP_PRE
+ENV ROCM_PIP_PRE=${ROCM_PIP_PRE}
 
 ARG PYTHON_VERSION
 ENV PYTHON_VERSION ${PYTHON_VERSION}
