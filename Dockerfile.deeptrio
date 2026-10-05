@@ -1,6 +1,4 @@
 # Copyright 2019 Google LLC.
-# Modifications Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
-#
 # This is used to build the DeepTrio release docker image.
 # It can also be used to build local images, especially if you've made changes
 # to the code.
@@ -9,29 +7,14 @@
 # $ cd deepvariant
 # $ sudo docker build -f Dockerfile.deeptrio -t deeptrio .
 #
-# To build for GPU on NVIDIA (CUDA), use a command like:
+# To build for GPU, use a command like:
 # $ sudo docker build -f Dockerfile.deeptrio --build-arg=FROM_IMAGE=nvidia/cuda:12.3.2-cudnn9-devel-ubuntu22.04 --build-arg=DV_GPU_BUILD=1 -t deeptrio_gpu .
-#
-# To build for GPU on AMD Instinct (ROCm) - pip-installs ROCm + TensorFlow-ROCm
-# on a plain ubuntu:24.04 base (also works for a prerelease ROCm that only has wheels):
-# $ sudo docker build -f Dockerfile.deeptrio --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t deeptrio_gpu .
 
 
 ARG FROM_IMAGE=ubuntu:22.04
-# PYTHON_VERSION is also set in settings.sh. Default 3.10 (Ubuntu 22.04); the
-# rocm/tensorflow base uses 3.12.
+# PYTHON_VERSION is also set in settings.sh.
 ARG PYTHON_VERSION=3.10
 ARG DV_GPU_BUILD=0
-# GPU backend: "cuda" (default, NVIDIA) or "rocm" (AMD Instinct).
-ARG DV_GPU_BACKEND=cuda
-ARG DV_USE_PREINSTALLED_TF=0
-# ROCm pip-install parameters (DV_GPU_BACKEND=rocm + DV_USE_PREINSTALLED_TF=0);
-# override for a prerelease ROCm that only ships wheels. Defaults ROCm 10.0/TF 2.19.1/gfx950.
-ARG DV_ROCM_VERSION=10.0.0
-ARG DV_GFX_ARCH=gfx950
-ARG DV_ROCM_PIP_INDEX=https://stable.repo.amd.com/rocm/whl-next/
-ARG DV_TF_ROCM_VERSION=2.19.1+rocm10.0.0
-ARG DV_TF_ROCM_PIP_INDEX=https://rocm.frameworks.amd.com/whl-multi-arch/
 ARG VERSION_DEEPTRIO=1.10.0
 ARG TF_ENABLE_ONEDNN_OPTS=1
 
@@ -51,23 +34,6 @@ LABEL maintainer="https://github.com/google/deepvariant/issues"
 ARG DV_GPU_BUILD
 ENV DV_GPU_BUILD=${DV_GPU_BUILD}
 
-ARG DV_GPU_BACKEND
-ENV DV_GPU_BACKEND=${DV_GPU_BACKEND}
-
-ARG DV_USE_PREINSTALLED_TF
-ENV DV_USE_PREINSTALLED_TF=${DV_USE_PREINSTALLED_TF}
-
-ARG DV_ROCM_VERSION
-ENV DV_ROCM_VERSION=${DV_ROCM_VERSION}
-ARG DV_GFX_ARCH
-ENV DV_GFX_ARCH=${DV_GFX_ARCH}
-ARG DV_ROCM_PIP_INDEX
-ENV DV_ROCM_PIP_INDEX=${DV_ROCM_PIP_INDEX}
-ARG DV_TF_ROCM_VERSION
-ENV DV_TF_ROCM_VERSION=${DV_TF_ROCM_VERSION}
-ARG DV_TF_ROCM_PIP_INDEX
-ENV DV_TF_ROCM_PIP_INDEX=${DV_TF_ROCM_PIP_INDEX}
-
 # Copying DeepVariant source code
 COPY . /opt/deepvariant
 
@@ -85,13 +51,6 @@ ENV DV_GPU_BUILD=${DV_GPU_BUILD}
 ENV VERSION_DEEPTRIO ${VERSION_DEEPTRIO}
 ENV PYTHON_VERSION ${PYTHON_VERSION}
 ENV TF_ENABLE_ONEDNN_OPTS ${TF_ENABLE_ONEDNN_OPTS}
-# Re-declare the GPU backend so the runtime stage installs ROCm's base system
-# deps for ROCm images only (leaves the CPU/NVIDIA image unchanged).
-ARG DV_GPU_BACKEND=cuda
-
-# ROCm (pip install): TensorFlow-ROCm loads the ROCm SDK shared libs from the pip
-# packages; these dirs exist only on a ROCm pip build and are ignored otherwise.
-ENV LD_LIBRARY_PATH="/usr/local/lib/python${PYTHON_VERSION}/dist-packages/_rocm_sdk_core/lib:/usr/local/lib/python${PYTHON_VERSION}/dist-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib:/usr/local/lib/python${PYTHON_VERSION}/dist-packages/_rocm_sdk_libraries/lib:${LD_LIBRARY_PATH:-}"
 
 WORKDIR /opt/
 COPY --from=builder /opt/deepvariant/bazel-bin/licenses.zip .
@@ -257,9 +216,7 @@ ENV TF_USE_LEGACY_KERAS=1
 
 RUN apt-get -y update && \
   apt-get install -y parallel python3-pip && \
-  { [ "${DV_GPU_BACKEND}" = "rocm" ] && apt-get install -y libnuma1 || true; } && \
-  { PATH="${HOME}/.local/bin:$PATH" python3 -m pip install absl-py==0.13.0 || \
-    PATH="${HOME}/.local/bin:$PATH" python3 -m pip install --break-system-packages absl-py==0.13.0; } && \
+  PATH="${HOME}/.local/bin:$PATH" python3 -m pip install absl-py==0.13.0 && \
   apt-get clean autoclean && \
   apt-get autoremove -y --purge && \
   rm -rf /var/lib/apt/lists/*
