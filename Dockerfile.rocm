@@ -16,7 +16,7 @@
 # ubuntu:24.04 base; run-prereq.sh pip-installs the ROCm SDK + TensorFlow-ROCm
 # from AMD's indexes (so it also works for a prerelease ROCm that has wheels but
 # no base image yet). Defaults target ROCm 10.0 / TF 2.19.1 / gfx950:
-# $ sudo docker build -f Dockerfile.rocm --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t deepvariant_gpu .
+# $ sudo docker build -f Dockerfile.rocm --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH="gfx942;gfx950" -t deepvariant_gpu .
 #
 # For a prerelease ROCm (e.g. 10.1) point the indexes/versions at the nightly
 # channels, for example:
@@ -46,7 +46,7 @@ ARG DV_USE_PREINSTALLED_TF=0
 # Override for a prerelease ROCm that only ships wheels. Defaults = ROCm 10.0
 # stable / TF 2.19.1 / gfx950.
 ARG DV_ROCM_VERSION=10.0.0
-ARG DV_GFX_ARCH=gfx950
+ARG DV_GFX_ARCH="gfx942;gfx950"
 ARG DV_ROCM_PIP_INDEX=https://stable.repo.amd.com/rocm/whl-next/
 ARG DV_TF_ROCM_VERSION=2.19.1+rocm10.0.0
 ARG DV_TF_ROCM_PIP_INDEX=https://rocm.frameworks.amd.com/whl-multi-arch/

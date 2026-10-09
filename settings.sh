@@ -111,9 +111,10 @@ fi
 # indexes on a plain ubuntu base, instead of depending on the rocm/tensorflow
 # image). All are overridable via build args so a prerelease ROCm that only ships
 # wheels (e.g. 10.1 nightly) can be targeted before its base image exists.
-# Defaults target ROCm 10.0 stable + TensorFlow 2.19.1 for gfx950.
+# Defaults target ROCm 10.0 stable + TensorFlow 2.19.1 for gfx942 + gfx950.
 export DV_ROCM_VERSION="${DV_ROCM_VERSION:-10.0.0}"
-export DV_GFX_ARCH="${DV_GFX_ARCH:-gfx950}"
+# Semicolon-separated list; one rocm[device-<gfx>] extra is added per entry.
+export DV_GFX_ARCH="${DV_GFX_ARCH:-gfx942;gfx950}"
 export DV_ROCM_PIP_INDEX="${DV_ROCM_PIP_INDEX:-https://stable.repo.amd.com/rocm/whl-next/}"
 export DV_TF_ROCM_VERSION="${DV_TF_ROCM_VERSION:-2.19.1+rocm10.0.0}"
 export DV_TF_ROCM_PIP_INDEX="${DV_TF_ROCM_PIP_INDEX:-https://rocm.frameworks.amd.com/whl-multi-arch/}"

@@ -323,9 +323,16 @@ EOF
           export DV_ROCM_VERSION DV_TF_ROCM_VERSION
           echo "Selected ROCm SDK ${DV_ROCM_VERSION} + tensorflow-rocm ${DV_TF_ROCM_VERSION}"
         fi
-        echo "Installing ROCm SDK rocm[libraries,device-${DV_GFX_ARCH}]==${DV_ROCM_VERSION} from ${DV_ROCM_PIP_INDEX} ${DV_ROCM_PIP_PRE}"
+        # DV_GFX_ARCH may name several archs ("gfx942;gfx950"): the rocm metapackage
+        # exposes one additive device-<gfx> extra per arch, so a single image can
+        # carry the device wheels for all of them.
+        DV_ROCM_EXTRAS="libraries"
+        for gfx in ${DV_GFX_ARCH//[;,]/ }; do
+          DV_ROCM_EXTRAS+=",device-${gfx}"
+        done
+        echo "Installing ROCm SDK rocm[${DV_ROCM_EXTRAS}]==${DV_ROCM_VERSION} from ${DV_ROCM_PIP_INDEX} ${DV_ROCM_PIP_PRE}"
         pip3 install "${PIP_ARGS[@]}" ${DV_ROCM_PIP_PRE} --index-url "${DV_ROCM_PIP_INDEX}" \
-          "rocm[libraries,device-${DV_GFX_ARCH}]==${DV_ROCM_VERSION}"
+          "rocm[${DV_ROCM_EXTRAS}]==${DV_ROCM_VERSION}"
         TF_ROCM_INDEX_ARGS=()
         for idx in ${DV_TF_ROCM_PIP_INDEX}; do TF_ROCM_INDEX_ARGS+=(--extra-index-url "${idx}"); done
         echo "Installing tensorflow-rocm==${DV_TF_ROCM_VERSION} from ${DV_TF_ROCM_PIP_INDEX}"
