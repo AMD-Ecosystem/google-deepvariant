@@ -14,7 +14,7 @@
 #
 # To build for GPU on AMD Instinct (ROCm) - pip-installs ROCm + TensorFlow-ROCm
 # on a plain ubuntu:24.04 base (also works for a prerelease ROCm that only has wheels):
-# $ sudo docker build -f Dockerfile.deeptrio.rocm --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH=gfx950 -t deeptrio_gpu .
+# $ sudo docker build -f Dockerfile.deeptrio.rocm --build-arg=FROM_IMAGE=ubuntu:24.04 --build-arg=DV_GPU_BUILD=1 --build-arg=DV_GPU_BACKEND=rocm --build-arg=PYTHON_VERSION=3.12 --build-arg=DV_GFX_ARCH="gfx942;gfx950" -t deeptrio_gpu .
 
 
 ARG FROM_IMAGE=ubuntu:22.04
@@ -28,7 +28,7 @@ ARG DV_USE_PREINSTALLED_TF=0
 # ROCm pip-install parameters (DV_GPU_BACKEND=rocm + DV_USE_PREINSTALLED_TF=0);
 # override for a prerelease ROCm that only ships wheels. Defaults ROCm 10.0/TF 2.19.1/gfx950.
 ARG DV_ROCM_VERSION=10.0.0
-ARG DV_GFX_ARCH=gfx950
+ARG DV_GFX_ARCH="gfx942;gfx950"
 ARG DV_ROCM_PIP_INDEX=https://stable.repo.amd.com/rocm/whl-next/
 ARG DV_TF_ROCM_VERSION=2.19.1+rocm10.0.0
 ARG DV_TF_ROCM_PIP_INDEX=https://rocm.frameworks.amd.com/whl-multi-arch/

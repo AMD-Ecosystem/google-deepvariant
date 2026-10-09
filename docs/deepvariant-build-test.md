@@ -64,7 +64,7 @@ sudo docker build \
   --build-arg=DV_GPU_BUILD=1 \
   --build-arg=DV_GPU_BACKEND=rocm \
   --build-arg=PYTHON_VERSION=3.12 \
-  --build-arg=DV_GFX_ARCH=gfx950 \
+  --build-arg=DV_GFX_ARCH="gfx942;gfx950" \
   -t deepvariant_gpu .
 ```
 
