@@ -165,8 +165,12 @@ export DV_INSTALL_GPU_DRIVERS="${DV_INSTALL_GPU_DRIVERS:-0}"
 
 export PYTHON_VERSION="${PYTHON_VERSION:-3.10}"
 # shellcheck disable=SC2155
-export PYTHON_BIN_PATH="$(which python${PYTHON_VERSION})"
-export PYTHON_LIB_PATH="/usr/local/lib/python${PYTHON_VERSION}/dist-packages"
+export PYTHON_BIN_PATH="${PYTHON_BIN_PATH:-$(which python${PYTHON_VERSION})}"
+# Ask the interpreter where its site packages live rather than assuming the
+# system layout, so a virtualenv on PATH is honoured. Resolves to the same
+# /usr/local/lib/pythonX.Y/dist-packages on a system interpreter.
+# shellcheck disable=SC2155
+export PYTHON_LIB_PATH="${PYTHON_LIB_PATH:-$("${PYTHON_BIN_PATH}" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}"
 export USE_DEFAULT_PYTHON_LIB_PATH=1
 # N.B. The --experimental_build_setting_api had to be added on protobuf
 # upgrade to 3.9.2 to avoid error in bazel_skylib:

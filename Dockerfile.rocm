@@ -146,6 +146,21 @@ ENV TF_ENABLE_ONEDNN_OPTS ${TF_ENABLE_ONEDNN_OPTS}
 # Copy over just ./build-prereq.sh, ./run-prereq.sh, and ./tools/build_absl.sh
 # so we can cache these build steps.
 
+# Optional virtualenv for the build. Empty (the default) leaves the system
+# interpreter and every existing path unchanged. When set, the prereq scripts
+# install into it instead: they already detect a venv and skip the --user and
+# get-pip paths that would fail inside one.
+ARG DV_VENV=
+ENV DV_VENV=${DV_VENV}
+RUN if [ -n "${DV_VENV}" ]; then \
+        apt-get -y update && apt-get install -y --no-install-recommends python3-venv && \
+        python3 -m venv "${DV_VENV}" && \
+        "${DV_VENV}/bin/pip" install --no-cache-dir --upgrade pip setuptools wheel && \
+        rm -rf /var/lib/apt/lists/*; \
+    fi
+ENV VIRTUAL_ENV=${DV_VENV}
+ENV PATH=${DV_VENV:+${DV_VENV}/bin:}${PATH}
+
 WORKDIR /opt/deepvariant
 COPY ./build-prereq.sh \
      ./run-prereq.sh \
@@ -175,6 +190,21 @@ FROM ${FROM_IMAGE}
 ARG PYTHON_VERSION=3.10
 ENV PYTHON_VERSION=${PYTHON_VERSION}
 
+# Where the built Python tree lives, and where the ROCm SDK wheels unpack inside
+# it. Defaults reproduce the system-interpreter layout exactly; set both to a
+# virtualenv to consume one that was created outside this build, e.g.
+#   --build-arg DV_PYTHON_PREFIX=/opt/venv
+#   --build-arg DV_ROCM_LIB_PREFIX=/opt/venv/lib/python3.12/site-packages
+ARG DV_PYTHON_PREFIX=/usr/local/lib/python${PYTHON_VERSION}/dist-packages
+ENV DV_PYTHON_PREFIX=${DV_PYTHON_PREFIX}
+ARG DV_ROCM_LIB_PREFIX=/usr/local/lib/python${PYTHON_VERSION}/dist-packages
+ENV DV_ROCM_LIB_PREFIX=${DV_ROCM_LIB_PREFIX}
+
+# Interpreter baked into the generated wrapper scripts. Must be the one the
+# packages were installed for, so point it at the venv when DV_PYTHON_PREFIX is.
+ARG DV_PYTHON=/usr/bin/python3
+ENV DV_PYTHON=${DV_PYTHON}
+
 # Re-declare the GPU backend after FROM so the runtime stage can install ROCm's
 # base system dependencies for ROCm images only (the CPU/NVIDIA image is left
 # unchanged). Only consulted when the image was built with DV_GPU_BACKEND=rocm.
@@ -183,7 +213,7 @@ ARG DV_GPU_BACKEND=cuda
 # ROCm (pip install): TensorFlow-ROCm loads the ROCm SDK shared libs from the
 # pip packages. These dirs exist only on a ROCm pip build; on CPU/NVIDIA builds
 # they are absent and harmlessly ignored by the loader.
-ENV LD_LIBRARY_PATH="/usr/local/lib/python${PYTHON_VERSION}/dist-packages/_rocm_sdk_core/lib:/usr/local/lib/python${PYTHON_VERSION}/dist-packages/_rocm_sdk_core/lib/rocm_sysdeps/lib:/usr/local/lib/python${PYTHON_VERSION}/dist-packages/_rocm_sdk_libraries/lib:${LD_LIBRARY_PATH:-}"
+ENV LD_LIBRARY_PATH="${DV_ROCM_LIB_PREFIX}/_rocm_sdk_core/lib:${DV_ROCM_LIB_PREFIX}/_rocm_sdk_core/lib/rocm_sysdeps/lib:${DV_ROCM_LIB_PREFIX}/_rocm_sdk_libraries/lib:${LD_LIBRARY_PATH:-}"
 
 ENV DV_BIN_PATH=/opt/deepvariant/bin
 
@@ -207,7 +237,7 @@ RUN echo "Acquire::http::proxy \"$http_proxy\";\n" \
          "Acquire::https::proxy \"$https_proxy\";" > "/etc/apt/apt.conf"
 
 WORKDIR /opt/
-COPY --from=builder /usr/local/lib/python${PYTHON_VERSION}/dist-packages /usr/local/lib/python${PYTHON_VERSION}/dist-packages
+COPY --from=builder ${DV_PYTHON_PREFIX} ${DV_PYTHON_PREFIX}
 COPY --from=builder /opt/deepvariant/bazel-bin/licenses.zip .
 
 # Copy over zip binaries.
@@ -229,59 +259,61 @@ COPY --from=builder \
       /opt/deepvariant/bin/
 
 # Create shell wrappers for python zip files for easier use.
+# The interpreter is interpolated at build time; "$@" stays literal because the
+# remainder of each line is single quoted.
 RUN \
   BASH_HEADER='#!/bin/bash' && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/make_examples.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/make_examples.zip "$@"' > \
     /opt/deepvariant/bin/make_examples && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/call_variants.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/call_variants.zip "$@"' > \
     /opt/deepvariant/bin/call_variants && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/postprocess_variants.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/postprocess_variants.zip "$@"' > \
     /opt/deepvariant/bin/postprocess_variants && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/vcf_stats_report.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/vcf_stats_report.zip "$@"' > \
     /opt/deepvariant/bin/vcf_stats_report && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/show_examples.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/show_examples.zip "$@"' > \
     /opt/deepvariant/bin/show_examples && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/runtime_by_region_vis.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/runtime_by_region_vis.zip "$@"' > \
     /opt/deepvariant/bin/runtime_by_region_vis && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/multisample_make_examples.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/multisample_make_examples.zip "$@"' > \
     /opt/deepvariant/bin/multisample_make_examples && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 -u /opt/deepvariant/bin/labeled_examples_to_vcf.zip "$@"' > \
+    "${DV_PYTHON}"' -u /opt/deepvariant/bin/labeled_examples_to_vcf.zip "$@"' > \
     /opt/deepvariant/bin/labeled_examples_to_vcf && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/convert_to_saved_model.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/convert_to_saved_model.zip "$@"' > \
     /opt/deepvariant/bin/convert_to_saved_model && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 -u /opt/deepvariant/bin/make_examples_somatic.zip "$@"' > \
+    "${DV_PYTHON}"' -u /opt/deepvariant/bin/make_examples_somatic.zip "$@"' > \
     /opt/deepvariant/bin/make_examples_somatic && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 -u /opt/deepvariant/bin/run_deepvariant.py "$@"' > \
+    "${DV_PYTHON}"' -u /opt/deepvariant/bin/run_deepvariant.py "$@"' > \
     /opt/deepvariant/bin/run_deepvariant && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 -u /opt/deepvariant/bin/run_oracle_inference.py "$@"' > \
+    "${DV_PYTHON}"' -u /opt/deepvariant/bin/run_oracle_inference.py "$@"' > \
     /opt/deepvariant/bin/run_oracle_inference && \
   printf "%s\n%s\n" \
     "${BASH_HEADER}" \
-    '/usr/bin/python3 /opt/deepvariant/bin/train.zip "$@"' > \
+    "${DV_PYTHON}"' /opt/deepvariant/bin/train.zip "$@"' > \
     /opt/deepvariant/bin/train && \
   chmod -R +x /opt/deepvariant/bin
 
