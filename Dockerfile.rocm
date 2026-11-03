@@ -149,14 +149,20 @@ ENV TF_ENABLE_ONEDNN_OPTS ${TF_ENABLE_ONEDNN_OPTS}
 # Optional virtualenv for the build. Empty (the default) leaves the system
 # interpreter and every existing path unchanged. When set, the prereq scripts
 # install into it instead: they already detect a venv and skip the --user and
-# get-pip paths that would fail inside one.
+# get-pip paths that would fail inside one. An existing venv is reused, so a
+# base image that already carries one gets built into rather than replaced.
 ARG DV_VENV=
 ENV DV_VENV=${DV_VENV}
 RUN if [ -n "${DV_VENV}" ]; then \
-        apt-get -y update && apt-get install -y --no-install-recommends python3-venv && \
-        python3 -m venv "${DV_VENV}" && \
-        "${DV_VENV}/bin/pip" install --no-cache-dir --upgrade pip setuptools wheel && \
-        rm -rf /var/lib/apt/lists/*; \
+        if [ -f "${DV_VENV}/pyvenv.cfg" ]; then \
+            echo "reusing existing virtualenv at ${DV_VENV}"; \
+        else \
+            apt-get -y update && \
+            apt-get install -y --no-install-recommends python3-venv && \
+            python3 -m venv "${DV_VENV}" && \
+            rm -rf /var/lib/apt/lists/*; \
+        fi && \
+        "${DV_VENV}/bin/python3" -m pip install --no-cache-dir --upgrade pip setuptools wheel; \
     fi
 ENV VIRTUAL_ENV=${DV_VENV}
 ENV PATH=${DV_VENV:+${DV_VENV}/bin:}${PATH}

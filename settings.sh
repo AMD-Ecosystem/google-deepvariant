@@ -172,6 +172,12 @@ export PYTHON_BIN_PATH="${PYTHON_BIN_PATH:-$(which python${PYTHON_VERSION})}"
 # shellcheck disable=SC2155
 export PYTHON_LIB_PATH="${PYTHON_LIB_PATH:-$("${PYTHON_BIN_PATH}" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}"
 export USE_DEFAULT_PYTHON_LIB_PATH=1
+
+# Route pip through the interpreter above. A bare `pip3` is whichever one comes
+# first on PATH, which need not belong to this Python: a venv that has had a
+# second interpreter's ensurepip run inside it ends up with a pip3 pointing at
+# that interpreter, and the installs then land where nothing can import them.
+pip3() { "${PYTHON_BIN_PATH}" -m pip "$@"; }
 # N.B. The --experimental_build_setting_api had to be added on protobuf
 # upgrade to 3.9.2 to avoid error in bazel_skylib:
 #   "parameter 'build_setting' is experimental and thus unavailable with the
