@@ -164,20 +164,35 @@ export GCP_OPTIMIZED_TF_WHL_CURL_PATH="${DV_PACKAGE_CURL_PATH}/tensorflow"
 export DV_INSTALL_GPU_DRIVERS="${DV_INSTALL_GPU_DRIVERS:-0}"
 
 export PYTHON_VERSION="${PYTHON_VERSION:-3.10}"
-# shellcheck disable=SC2155
-export PYTHON_BIN_PATH="${PYTHON_BIN_PATH:-$(which python${PYTHON_VERSION})}"
-# Ask the interpreter where its site packages live rather than assuming the
-# system layout, so a virtualenv on PATH is honoured. Resolves to the same
-# /usr/local/lib/pythonX.Y/dist-packages on a system interpreter.
-# shellcheck disable=SC2155
-export PYTHON_LIB_PATH="${PYTHON_LIB_PATH:-$("${PYTHON_BIN_PATH}" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}"
+# On a bare base image this file is sourced before run-prereq.sh installs
+# python, so the paths stay empty until a later call can resolve them.
+function resolve_python_paths {
+  if [[ -z "${PYTHON_BIN_PATH:-}" ]]; then
+    PYTHON_BIN_PATH="$(command -v "python${PYTHON_VERSION}" || true)"
+  fi
+  # Ask the interpreter where its site packages live rather than assuming the
+  # system layout, so a virtualenv on PATH is honoured. Resolves to the same
+  # /usr/local/lib/pythonX.Y/dist-packages on a system interpreter.
+  if [[ -n "${PYTHON_BIN_PATH}" && -z "${PYTHON_LIB_PATH:-}" ]]; then
+    PYTHON_LIB_PATH="$("${PYTHON_BIN_PATH}" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+  fi
+  export PYTHON_BIN_PATH PYTHON_LIB_PATH
+}
+resolve_python_paths
 export USE_DEFAULT_PYTHON_LIB_PATH=1
 
 # Route pip through the interpreter above. A bare `pip3` is whichever one comes
 # first on PATH, which need not belong to this Python: a venv that has had a
 # second interpreter's ensurepip run inside it ends up with a pip3 pointing at
 # that interpreter, and the installs then land where nothing can import them.
-pip3() { "${PYTHON_BIN_PATH}" -m pip "$@"; }
+pip3() {
+  resolve_python_paths
+  if [[ -z "${PYTHON_BIN_PATH}" ]]; then
+    echo "pip3: python${PYTHON_VERSION} not found on PATH" >&2
+    return 127
+  fi
+  "${PYTHON_BIN_PATH}" -m pip "$@"
+}
 # N.B. The --experimental_build_setting_api had to be added on protobuf
 # upgrade to 3.9.2 to avoid error in bazel_skylib:
 #   "parameter 'build_setting' is experimental and thus unavailable with the

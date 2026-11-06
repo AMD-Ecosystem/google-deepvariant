@@ -45,6 +45,9 @@ note_build_stage "Install the runtime packages"
 
 ./run-prereq.sh
 
+# python was installed by run-prereq.sh, after settings.sh was sourced above.
+resolve_python_paths
+
 # run-prereq.sh has now installed python3. On PEP 668 "externally managed" system
 # Python (Ubuntu 24.04+), make the pip calls later in this script tolerate it.
 # Absent on Ubuntu 22.04 / venv images, so upstream behavior is unchanged.
