@@ -52,14 +52,16 @@ TensorFlow. On AMD Instinct GPUs this uses AMD's ROCm build of TensorFlow
 (`tensorflow-rocm`); no DeepVariant model or kernel code changes are needed, and
 the default NVIDIA/CUDA and CPU builds are unaffected.
 
-Select the ROCm backend with `DV_GPU_BACKEND=rocm`. On a plain `ubuntu:24.04`
-base, `run-prereq.sh` pip-installs the ROCm SDK and AMD's ROCm build of
-TensorFlow (`tensorflow-rocm`) from AMD's package indexes -- so no CUDA/cuDNN or
-TensorRT is installed, and there is no dependency on an AMD prebuilt image (which
-usually lags a new ROCm release, whereas the wheels are published earlier):
+Select the ROCm backend with `DV_GPU_BACKEND=rocm` and build from
+`Dockerfile.rocm` (the upstream `Dockerfile` is left unchanged). On a plain
+`ubuntu:24.04` base, `run-prereq.sh` pip-installs the ROCm SDK and AMD's ROCm
+build of TensorFlow (`tensorflow-rocm`) from AMD's package indexes -- so no
+CUDA/cuDNN or TensorRT is installed, and there is no dependency on an AMD
+prebuilt image (which usually lags a new ROCm release, whereas the wheels are
+published earlier):
 
 ```shell
-sudo docker build \
+sudo docker build -f Dockerfile.rocm \
   --build-arg=FROM_IMAGE=ubuntu:24.04 \
   --build-arg=DV_GPU_BUILD=1 \
   --build-arg=DV_GPU_BACKEND=rocm \
@@ -82,6 +84,10 @@ wheels can be targeted before its base image exists -- for example ROCm 10.1:
   --build-arg=DV_TF_ROCM_VERSION=2.19.1+rocm10.1.0 \
   --build-arg=DV_TF_ROCM_PIP_INDEX=https://rocm.frameworks-devreleases.amd.com/whl-multi-arch-staging
 ```
+
+DeepTrio, DeepSomatic, and pangenome-aware DeepVariant images are built the same
+way from `Dockerfile.deeptrio.rocm`, `Dockerfile.deepsomatic.rocm`, and
+`Dockerfile.pangenome_aware_deepvariant.rocm`.
 
 Reusing an AMD prebuilt `rocm/tensorflow` image instead
 (`--build-arg=DV_USE_PREINSTALLED_TF=1`) is only supported when that image's

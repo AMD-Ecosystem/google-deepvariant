@@ -1,3 +1,5 @@
+# Modifications Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
+#
 # The workspace name appears at the top of the runfiles tree,
 # and in paths to tests, so to keep python happy it is best
 # if it is unique.
