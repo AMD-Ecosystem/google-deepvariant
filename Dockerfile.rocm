@@ -196,6 +196,10 @@ FROM ${FROM_IMAGE}
 ARG PYTHON_VERSION=3.10
 ENV PYTHON_VERSION=${PYTHON_VERSION}
 
+# tensorflow-rocm ships oneDNN disabled by default; CPU inference is ~2.4x slower without it.
+ARG TF_ENABLE_ONEDNN_OPTS
+ENV TF_ENABLE_ONEDNN_OPTS=${TF_ENABLE_ONEDNN_OPTS}
+
 # Where the built Python tree lives, and where the ROCm SDK wheels unpack inside
 # it. Defaults reproduce the system-interpreter layout exactly; set both to a
 # virtualenv to consume one that was created outside this build, e.g.

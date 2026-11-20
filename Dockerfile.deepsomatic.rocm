@@ -160,6 +160,9 @@ FROM ${FROM_IMAGE}
 
 ARG PYTHON_VERSION
 ENV PYTHON_VERSION ${PYTHON_VERSION}
+# tensorflow-rocm ships oneDNN disabled by default; CPU inference is ~2.4x slower without it.
+ARG TF_ENABLE_ONEDNN_OPTS
+ENV TF_ENABLE_ONEDNN_OPTS ${TF_ENABLE_ONEDNN_OPTS}
 # Re-declare the GPU backend so the runtime stage installs ROCm's base system
 # deps for ROCm images only (leaves the CPU/NVIDIA image unchanged).
 ARG DV_GPU_BACKEND=cuda
