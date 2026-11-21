@@ -992,6 +992,11 @@ def call_variants(
   n_batches = 0
   start_time = time.time()
 
+  # Called eagerly, strategy.run launches the replicas one after another.
+  @tf.function
+  def distributed_predict_step(inputs):
+    return strategy.run(predict_step, args=(inputs,))
+
   for distributed_inputs in dist_dataset:
     (
         predictions_per_replica,
@@ -1001,7 +1006,7 @@ def call_variants(
         alt_allele_indices_list_per_replica,
         optional_label_list_per_replica,
         layer_outputs_per_replica,
-    ) = strategy.run(predict_step, args=(distributed_inputs,))
+    ) = distributed_predict_step(distributed_inputs)
 
     for i in range(strategy.num_replicas_in_sync):
       local_predictions = strategy.experimental_local_results(
