@@ -204,12 +204,15 @@ Notes for ROCm GPU runs:
     `-e HIP_VISIBLE_DEVICES=<id>`. With several GPUs visible, `call_variants`
     is slower than on one GPU and can hang on exit. To use more GPUs, run one
     container per GPU, each on its own sample or shard.
-*   **Keep the GPU kernel cache between runs** to save several seconds of
-    start-up per run by mounting a host directory for MIOpen's cache:
-    `-v "${HOME}/.cache/miopen:/root/.cache/miopen"`.
-*   **The GPU pays off on large inputs.** Start-up and kernel compilation add
-    about 30 seconds, so a single chromosome can run faster on CPU; a whole
-    genome runs faster on the GPU.
+*   **Keep MIOpen's tuning database and kernels between runs.** The first GPU
+    run tunes and compiles convolution kernels (about 17 seconds). Mount a
+    host directory at `/var/cache/miopen` and later runs reuse them:
+    `-v "${HOME}/.cache/deepvariant-miopen:/var/cache/miopen"`. The cache is
+    keyed by MIOpen version and GPU architecture, so one directory can be
+    shared across images and GPUs.
+*   **The GPU pays off on large inputs.** Without that cache, start-up and
+    kernel compilation add about 30 seconds, so a single chromosome can run
+    faster on CPU; a whole genome runs faster on the GPU.
 *   **CPU-only runs of the ROCm image need `TF_ENABLE_ONEDNN_OPTS=1`.** The
     image sets it; images built before this setting was added need
     `-e TF_ENABLE_ONEDNN_OPTS=1`. Without it, CPU-only `call_variants` is

@@ -163,6 +163,11 @@ ENV PYTHON_VERSION ${PYTHON_VERSION}
 # tensorflow-rocm ships oneDNN disabled by default; CPU inference is ~2.4x slower without it.
 ARG TF_ENABLE_ONEDNN_OPTS
 ENV TF_ENABLE_ONEDNN_OPTS ${TF_ENABLE_ONEDNN_OPTS}
+# MIOpen's find database and compiled kernels; mount a host directory here to
+# skip ~17 s of convolution tuning and kernel compilation on later runs.
+ENV MIOPEN_USER_DB_PATH=/var/cache/miopen
+ENV MIOPEN_CUSTOM_CACHE_DIR=/var/cache/miopen
+RUN mkdir -p /var/cache/miopen && chmod 1777 /var/cache/miopen
 # Re-declare the GPU backend so the runtime stage installs ROCm's base system
 # deps for ROCm images only (leaves the CPU/NVIDIA image unchanged).
 ARG DV_GPU_BACKEND=cuda

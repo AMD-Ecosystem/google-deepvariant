@@ -200,6 +200,12 @@ ENV PYTHON_VERSION=${PYTHON_VERSION}
 ARG TF_ENABLE_ONEDNN_OPTS
 ENV TF_ENABLE_ONEDNN_OPTS=${TF_ENABLE_ONEDNN_OPTS}
 
+# MIOpen's find database and compiled kernels; mount a host directory here to
+# skip ~17 s of convolution tuning and kernel compilation on later runs.
+ENV MIOPEN_USER_DB_PATH=/var/cache/miopen
+ENV MIOPEN_CUSTOM_CACHE_DIR=/var/cache/miopen
+RUN mkdir -p /var/cache/miopen && chmod 1777 /var/cache/miopen
+
 # Where the built Python tree lives, and where the ROCm SDK wheels unpack inside
 # it. Defaults reproduce the system-interpreter layout exactly; set both to a
 # virtualenv to consume one that was created outside this build, e.g.
