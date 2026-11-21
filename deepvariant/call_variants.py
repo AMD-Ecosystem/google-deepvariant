@@ -781,6 +781,10 @@ def call_variants(
     allow_empty_examples: bool,
 ):
   """Main driver of call_variants."""
+  # Reserving all GPU memory up front makes each GPU's first use take tens of
+  # seconds to minutes on ROCm when several GPUs share one process.
+  for gpu in tf.config.list_physical_devices('GPU'):
+    tf.config.experimental.set_memory_growth(gpu, True)
   strategy = tf.distribute.MirroredStrategy()
   logging.info('Number of devices: %d', strategy.num_replicas_in_sync)
 
