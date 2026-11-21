@@ -35,6 +35,7 @@ import itertools
 import json
 import multiprocessing
 import os
+import queue
 import time
 from typing import Any, Sequence
 
@@ -555,7 +556,6 @@ def post_processing(
   n_batches = 0
   while True:
     try:
-      # If no records found in 5 minutes, then break.
       item = output_queue.get(timeout=300)
       if item is None:
         break
@@ -589,8 +589,12 @@ def post_processing(
         )
         n_examples += 1
       n_batches += 1
-    except TimeoutError as error:
-      logging.warning('Writer timeout occurred %s.', str(error))
+    except queue.Empty:
+      # The first batch can take several minutes with many GPUs; keep waiting
+      # as long as the parent is alive so no predictions are dropped.
+      if multiprocessing.parent_process().is_alive():
+        continue
+      logging.warning('Parent process exited; closing writer.')
       break
   logging.info(
       'Wrote %d examples over %d batches. Closing writer.',
@@ -1071,10 +1075,19 @@ def call_variants(
       ))
 
   # Put none values in each queue so the running processes can terminate.
-  for queue in writer_queues:
-    queue.put(None)
+  for writer_queue in writer_queues:
+    writer_queue.put(None)
   for post_processing_process in all_processes:
     post_processing_process.join()
+  failed = [p.exitcode for p in all_processes if p.exitcode != 0]
+  if failed:
+    # Unread items would otherwise block interpreter exit forever.
+    for writer_queue in writer_queues:
+      writer_queue.cancel_join_thread()
+    raise RuntimeError(
+        f'{len(failed)} of {len(all_processes)} writer processes failed '
+        f'(exit codes {failed}); {output_file} is incomplete.'
+    )
 
 
 def main(argv=()):
