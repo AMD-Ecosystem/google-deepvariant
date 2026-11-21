@@ -26,6 +26,8 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
+#
+# Modifications Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
 """Calling variants with a trained DeepVariant TF2/Keras model."""
 
 import copy
@@ -449,7 +451,6 @@ class FromStreamDataset(tf.data.Dataset):
 def get_dataset(
     path,
     example_shape,
-    channel_indices,
     global_batch_size,
     include_debug_info,
     debugging_true_label_mode,
@@ -457,7 +458,7 @@ def get_dataset(
     shm_prefix=None,
     num_shards=None,
 ):
-  """Parse TFRecords, do image preprocessing, and return the image dataset for inference and the variant/alt-allele dataset for writing the variant calls."""
+  """Parse TFRecords and return the uint8 image dataset for inference and the variant/alt-allele dataset for writing the variant calls."""
 
   proto_features = {
       'image/encoded': tf.io.FixedLenFeature((), tf.string),
@@ -477,8 +478,6 @@ def get_dataset(
     )
     image = tf.io.decode_raw(parsed_features['image/encoded'], tf.uint8)
     image = tf.reshape(image, example_shape)
-    image = tf.cast(image, tf.float32)
-    image = dv_utils.preprocess_images(image, channel_indices)
     variant = parsed_features['variant/encoded']
     alt_allele_indices = parsed_features['alt_allele_indices/encoded']
     optional_label = tf.constant([-1], dtype=tf.int64)
@@ -490,7 +489,6 @@ def get_dataset(
     """Parses a data from shared memory buffer."""
     image = tf.io.decode_raw(blob.image, tf.uint8)
     image = tf.reshape(image, example_shape)
-    image = dv_utils.preprocess_images(image, channel_indices)
     variant = blob.variant
     alt_allele_indices = blob.alt_allele_idx
     return b'', image, variant, alt_allele_indices, None
@@ -888,7 +886,6 @@ def call_variants(
   enc_image_variant_alt_allele_ds = get_dataset(
       examples_filename,
       example_shape,
-      channel_indices,
       global_batch_size,
       include_debug_info,
       debugging_true_label_mode,
@@ -897,9 +894,14 @@ def call_variants(
       num_shards,
   )
 
-  dist_dataset = strategy.experimental_distribute_dataset(
-      enc_image_variant_alt_allele_ds
-  )
+  # With a single replica, feed the dataset directly: MirroredStrategy's
+  # distributed iterator halves call_variants throughput on one GPU.
+  if strategy.num_replicas_in_sync == 1:
+    dist_dataset = enc_image_variant_alt_allele_ds
+  else:
+    dist_dataset = strategy.experimental_distribute_dataset(
+        enc_image_variant_alt_allele_ds
+    )
 
   @tf.function
   def predict_step(inputs):
@@ -910,6 +912,11 @@ def call_variants(
         alt_allele_indices_list,
         optional_label_list,
     ) = inputs
+    # Images arrive as uint8 (4x less host work and host-to-device traffic
+    # than float32); normalize them on the accelerator.
+    images_in_batch = dv_utils.preprocess_images(
+        images_in_batch, channel_indices
+    )
     # With several replicas the last batch can leave a replica empty, and
     # oneDNN CPU kernels reject empty batches; run one zero example instead.
     batch_size = tf.shape(images_in_batch)[0]
