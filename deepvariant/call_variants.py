@@ -910,17 +910,34 @@ def call_variants(
         alt_allele_indices_list,
         optional_label_list,
     ) = inputs
+    # With several replicas the last batch can leave a replica empty, and
+    # oneDNN CPU kernels reject empty batches; run one zero example instead.
+    batch_size = tf.shape(images_in_batch)[0]
+    model_input = tf.cond(
+        batch_size > 0,
+        lambda: images_in_batch,
+        lambda: tf.zeros(
+            tf.concat([[1], tf.shape(images_in_batch)[1:]], 0),
+            images_in_batch.dtype,
+        ),
+    )
     if use_saved_model:
-      predictions = model.signatures['serving_default'](images_in_batch)[
+      predictions = model.signatures['serving_default'](model_input)[
           'classification'
       ]
     else:
-      predictions = model(images_in_batch, training=False)
+      predictions = model(model_input, training=False)
+    predictions = predictions[:batch_size]
 
     layer_outputs = {}
     if include_debug_info and activation_layers:
       if not use_saved_model:
-        layer_outputs = activation_model(images_in_batch, training=False)
+        layer_outputs = {
+            name: output[:batch_size]
+            for name, output in activation_model(
+                model_input, training=False
+            ).items()
+        }
     return (
         predictions,
         image_encodes,
