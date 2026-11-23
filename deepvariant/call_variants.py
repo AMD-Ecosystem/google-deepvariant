@@ -974,6 +974,9 @@ def call_variants(
             include_debug_info,
             debugging_true_label_mode,
         ),
+        # Writers wait while this process lives; if it raises, exit must not
+        # wait for them. Normal runs still stop and join them below.
+        daemon=True,
     )
     all_processes.append(post_processing_process)
     post_processing_process.start()
