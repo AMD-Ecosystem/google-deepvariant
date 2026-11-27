@@ -36,7 +36,7 @@ useful to create a [Cloud
 Organization](https://cloud.google.com/resource-manager/docs/creating-managing-organization)
 to house your projects. Here are some [best
 practices](https://cloud.google.com/docs/enterprise/best-practices-for-enterprise-organizations)
-for organizating cloud projects for an enterprise.)
+for organizing cloud projects for an enterprise.)
 
 ## Install the Google Cloud SDK
 

@@ -93,7 +93,7 @@ space-separated lists, so all of the follow examples are valid arguments for
 
 ## Training data
 
-DeepTrio models are trained using the latest publicly avavilable GIAB
+DeepTrio models are trained using the latest publicly available GIAB
 benchmarks. You can find more details about the training data for each DeepTrio
 model in the
 [DeepTrio Training Data document](deeptrio-details-training-data.md).

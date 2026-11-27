@@ -57,7 +57,7 @@ ${DATA_DIR}/HG003.novaseq.pcr-free.35x.R2.fastq.gz
 EOM
 ```
 
-Run `kmc`` on this file. I used -t$(nproc) to use all cores, and $TMPDIR for a
+Run `kmc` on this file. I used -t$(nproc) to use all cores, and $TMPDIR for a
 scratch directory:
 
 ```bash

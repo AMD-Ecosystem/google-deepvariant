@@ -19,7 +19,7 @@ steps.
 
 ### Setup directories
 
-Lets first create directories to organize files.
+Let's first create directories to organize files.
 
 ```bash
 mkdir -p input benchmark reference output happy

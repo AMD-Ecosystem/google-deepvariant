@@ -144,7 +144,7 @@ terminology, please refer to
 
 ### Training set
 
-First, to set up, lets pull the docker images.
+First, to set up, let's pull the docker images.
 
 ```bash
 sudo docker pull ${DOCKER_IMAGE}     # Standard CPU Docker Image.

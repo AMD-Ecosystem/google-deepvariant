@@ -123,7 +123,7 @@ reference, which don't have much meaning in a tetraploid genome, for example.
 See this
 [blog post](https://google.github.io/deepvariant/posts/2018-12-05-improved-non-human-variant-calling-using-species-specific-deepvariant-models/).
 
-There has been many use cases that successfully used DeepVariant on non-human
+There have been many use cases that successfully used DeepVariant on non-human
 species. We welcome your feedback, and would love to know if you use DeepVariant
 on non-human species.
 

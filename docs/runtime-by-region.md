@@ -1,6 +1,6 @@
 # Runtime by region profiling for make_examples
 
-Starting in Deepvariant v1.1, make_examples has an optional parameter called
+Starting in DeepVariant v1.1, make_examples has an optional parameter called
 `--runtime_by_region`, which enables make_examples to output the runtime for
 each region, broken up into the different stages of processing each region: "get
 reads", "find candidates", "make pileup images", and "write outputs". These

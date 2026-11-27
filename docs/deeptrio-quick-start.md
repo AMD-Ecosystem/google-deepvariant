@@ -161,7 +161,7 @@ NOTE: If you want to look at all the commands being run, you can add
 `--dry_run=true` to the command above, which will print out all the commands
 but not execute them.
 
-This will generate 15 files and 1 directory in `${OUTPUT_DIR}`:
+This will generate 12 files and 1 directory in `${OUTPUT_DIR}`:
 
 ```bash
 ls -1 ${OUTPUT_DIR}

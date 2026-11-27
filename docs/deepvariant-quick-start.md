@@ -8,8 +8,7 @@ To get started, you'll need the DeepVariant programs (and some packages they
 depend on), some test data, and of course a place to run them.
 
 We've provided a Docker image, and some test data in a bucket on Google Cloud
-Storage. The instructions below show how to download the data through the
-corresponding public URLs from these data.
+Storage. The instructions below show how to download the data from these public URLs.
 
 This setup requires a machine with the AVX instruction set. To see if your
 machine meets this requirement, you can check the `/proc/cpuinfo` file, which

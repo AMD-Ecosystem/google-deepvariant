@@ -50,7 +50,7 @@ hybrid model.
 ### Tools
 
 [Docker](https://docs.docker.com/get-docker/) will be used to run DeepVariant
-and [hap.py](https://github.com/illumina/hap.py),
+and [hap.py](https://github.com/illumina/hap.py).
 
 ### Download Reference
 

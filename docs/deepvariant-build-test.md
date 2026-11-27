@@ -10,7 +10,7 @@ because we will need to use its `gsutil` command to fetch some dependencies.
 
 The `build-prereq.sh` command below will install a number of system packages to
 fulfill DeepVariant's prerequisites (using apt-get and pip, invoked via sudo).
-This commands also downloads and builds TensorFlow and CLIF from source.
+This command also downloads and builds TensorFlow and CLIF from source.
 
 First run `sudo su`, and then run the following commands to install
 prerequisites, build the DeepVariant programs, and then run tests.
@@ -32,7 +32,7 @@ https://github.com/google/deepvariant/issues/756#issuecomment-1865388872
 
 ## Preparing a machine to run DeepVariant
 
-The following command should be run on any machine on which you wish run
+The following command should be run on any machine on which you wish to run
 DeepVariant, since there are runtime dependencies, such as Python packages like
 numpy and Tensorflow to be installed:
 
