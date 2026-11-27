@@ -219,7 +219,7 @@ sudo docker run \
 **Flag summary**
 
 *   `--model_type` - Sets the model and options, but we will override the model
-    with `--customized model`.
+    with `--customized_model`.
 *   `--ref` - Specifies the reference sequence.
 *   `--reads` - Specifies the input bam file.
 *   `--output_vcf` - Specifies the output variant file.

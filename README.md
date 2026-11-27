@@ -177,7 +177,7 @@ doi: https://doi.org/10.1093/bioinformatics/btaa1081
     ~$0.89 to call an exome. With preemptible pricing, the cost is $2.84 for a
     30x whole genome and $0.21 for whole exome (not considering preemption).
 *   **Speed** - See [metrics](docs/metrics.md) for the runtime of all supported
-    datatypes on a 96-core CPU-only machine</sup>. Multiple options for
+    datatypes on a 96-core CPU-only machine. Multiple options for
     acceleration exist.
 *   **Usage options** - DeepVariant can be run via Docker or binaries, using
     both on-premise hardware or in the cloud, with support for hardware

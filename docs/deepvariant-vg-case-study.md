@@ -262,8 +262,8 @@ INDEL   PASS       504501    502549      1952       955395      1270     430402 
 
 | Type  | TRUTH.TP | TRUTH.FN | QUERY.FP | METRIC.Recall | METRIC.Precision | METRIC.F1_Score |
 | ----- | -------- | -------- | -------- | ------------- | ---------------- | --------------- |
-| INDEL | 502471   | 1952     | 1270     | 0.996131      | 0.997581         | 0.996855        |
-| SNP   | 3318642  | 8849     | 5252     | 0.997341      | 0.998421         | 0.997880        |
+| INDEL | 502549   | 1952     | 1270     | 0.996131      | 0.997581         | 0.996855        |
+| SNP   | 3318647  | 8849     | 5252     | 0.997341      | 0.998421         | 0.997880        |
 
 This can be compared with
 https://github.com/google/deepvariant/blob/r1.10/docs/metrics.md#accuracy.
