@@ -494,15 +494,37 @@ def get_dataset(
     alt_allele_indices = blob.alt_allele_idx
     return b'', image, variant, alt_allele_indices, None
 
+  def _pad_to_global_batch(*batch):
+    """Pads a short last batch so every step sees the same shape.
+
+    A smaller batch would retrace the step and compile new GPU kernels. Padded
+    rows have an empty variant, which is how the caller drops them.
+    """
+    pad = global_batch_size - tf.shape(batch[1])[0]
+
+    def _pad(t):
+      zeros = tf.zeros(tf.concat([[pad], tf.shape(t)[1:]], 0), t.dtype)
+      return tf.concat([t, zeros], 0)
+
+    # Full batches pass through without a copy.
+    return tuple(
+        t
+        if t is None
+        else tf.cond(pad > 0, lambda t=t: _pad(t), lambda t=t: t)
+        for t in batch
+    )
+
   # Dataset from stream.
   if use_data_from_stream:
     ds = FromStreamDataset(shm_prefix, num_shards)
     enc_image_variant_alt_allele_ds = ds.map(
         map_func=_parse_example_from_stream, num_parallel_calls=tf.data.AUTOTUNE
     )
-    enc_image_variant_alt_allele_ds = enc_image_variant_alt_allele_ds.batch(
-        batch_size=global_batch_size
-    ).prefetch(tf.data.AUTOTUNE)
+    enc_image_variant_alt_allele_ds = (
+        enc_image_variant_alt_allele_ds.batch(batch_size=global_batch_size)
+        .map(_pad_to_global_batch)
+        .prefetch(tf.data.AUTOTUNE)
+    )
     return enc_image_variant_alt_allele_ds
   # Dataset from TFRecord files.
   else:
@@ -531,9 +553,11 @@ def get_dataset(
         map_func=_parse_example, num_parallel_calls=tf.data.AUTOTUNE
     )
 
-    enc_image_variant_alt_allele_ds = enc_image_variant_alt_allele_ds.batch(
-        batch_size=global_batch_size
-    ).prefetch(tf.data.AUTOTUNE)
+    enc_image_variant_alt_allele_ds = (
+        enc_image_variant_alt_allele_ds.batch(batch_size=global_batch_size)
+        .map(_pad_to_global_batch)
+        .prefetch(tf.data.AUTOTUNE)
+    )
     return enc_image_variant_alt_allele_ds
 
 
@@ -1018,30 +1042,32 @@ def call_variants(
     ) = distributed_predict_step(distributed_inputs)
 
     for i in range(strategy.num_replicas_in_sync):
-      local_predictions = strategy.experimental_local_results(
-          predictions_per_replica
-      )[i]
-      if tf.equal(tf.size(local_predictions), 0):
-        continue
-
-      predictions = local_predictions.numpy()
-      image_encodes = strategy.experimental_local_results(
-          image_encodes_per_replica
-      )[i].numpy()
-      images_in_batch = strategy.experimental_local_results(
-          images_in_batch_per_replica
-      )[i]
       variants = strategy.experimental_local_results(variants_per_replica)[
           i
       ].numpy()
+      # Rows padded onto the last batch have an empty variant and come last.
+      n_valid = int(np.count_nonzero(variants != b''))
+      if n_valid == 0:
+        continue
+      variants = variants[:n_valid]
+
+      predictions = strategy.experimental_local_results(
+          predictions_per_replica
+      )[i].numpy()[:n_valid]
+      image_encodes = strategy.experimental_local_results(
+          image_encodes_per_replica
+      )[i].numpy()[:n_valid]
+      images_in_batch = strategy.experimental_local_results(
+          images_in_batch_per_replica
+      )[i][:n_valid]
       alt_allele_indices_list = strategy.experimental_local_results(
           alt_allele_indices_list_per_replica
-      )[i].numpy()
+      )[i].numpy()[:n_valid]
       optional_label_list_local = strategy.experimental_local_results(
           optional_label_list_per_replica
       )[i]
       optional_label_list = (
-          optional_label_list_local.numpy()
+          optional_label_list_local.numpy()[:n_valid]
           if optional_label_list_local is not None
           else None
       )
@@ -1053,7 +1079,7 @@ def call_variants(
               layer_outputs_per_replica
           )[i]
           layer_outputs = {
-              layer_name: output.numpy()
+              layer_name: output.numpy()[:n_valid]
               for layer_name, output in layer_outputs_local.items()
           }
         else:

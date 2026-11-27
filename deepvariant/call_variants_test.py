@@ -198,6 +198,30 @@ class CallVariantsTest(parameterized.TestCase):
             getattr(one_cvo.debug_info.pileup_curation, field.name), 0
         )
 
+  def test_get_dataset_pads_the_last_batch(self):
+    path = testdata.GOLDEN_CALLING_EXAMPLES
+    expected_variants = [
+        ex.features.feature["variant/encoded"].bytes_list.value[0]
+        for ex in tfrecord.read_tfrecords(path, compression_type="GZIP")
+    ]
+    n = len(expected_variants)
+    batch_size = next(b for b in range(3, n) if n % b)
+    ds = call_variants.get_dataset(
+        path,
+        dv_utils.get_shape_from_examples_path(path),
+        batch_size,
+        include_debug_info=False,
+        debugging_true_label_mode=False,
+    )
+    variants = []
+    for batch in ds:
+      for t in batch:
+        self.assertEqual(t.shape[0], batch_size)
+      variants.extend(batch[2].numpy())
+    self.assertLen(variants, (n // batch_size + 1) * batch_size)
+    self.assertEqual(variants[:n], expected_variants)
+    self.assertEqual(set(variants[n:]), {b""})
+
   @parameterized.named_parameters(
       dict(testcase_name="ckpt", saved_model=False),
       dict(testcase_name="saved_model", saved_model=True),
