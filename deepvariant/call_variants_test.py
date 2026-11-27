@@ -26,6 +26,7 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 # POSSIBILITY OF SUCH DAMAGE.
+import multiprocessing
 import os
 import queue
 from unittest import mock
@@ -400,6 +401,7 @@ class CallVariantsTest(parameterized.TestCase):
   @parameterized.named_parameters(
       dict(testcase_name="parent_alive", parent_alive=True, gets=2),
       dict(testcase_name="parent_gone", parent_alive=False, gets=1),
+      dict(testcase_name="no_parent", parent_alive=None, gets=1),
   )
   def test_post_processing_waits_only_while_parent_alive(
       self, parent_alive, gets
@@ -407,8 +409,10 @@ class CallVariantsTest(parameterized.TestCase):
     output_queue = mock.Mock()
     output_queue.get.side_effect = [queue.Empty(), None]
     output_file = os.path.join(self.create_tempdir(), "out.tfrecord.gz")
-    parent = mock.Mock()
-    parent.is_alive.return_value = parent_alive
+    parent = None
+    if parent_alive is not None:
+      parent = mock.Mock()
+      parent.is_alive.return_value = parent_alive
     with mock.patch.object(
         call_variants.multiprocessing, "parent_process", return_value=parent
     ):
@@ -421,6 +425,8 @@ class CallVariantsTest(parameterized.TestCase):
 
   @flagsaver.flagsaver
   def test_call_variants_raises_when_a_writer_fails(self):
+    if multiprocessing.get_start_method() != "fork":
+      self.skipTest("writer processes inherit the mock only with fork")
     calling_testdata_path = testdata.GOLDEN_CALLING_EXAMPLES
     input_checkpoint_dir = os.path.join(
         self.create_tempdir("input"), "saved_model"

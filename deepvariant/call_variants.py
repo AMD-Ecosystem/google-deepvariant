@@ -592,9 +592,10 @@ def post_processing(
     except queue.Empty:
       # The first batch can take several minutes with many GPUs; keep waiting
       # as long as the parent is alive so no predictions are dropped.
-      if multiprocessing.parent_process().is_alive():
+      parent = multiprocessing.parent_process()
+      if parent is not None and parent.is_alive():
         continue
-      logging.warning('Parent process exited; closing writer.')
+      logging.warning('No live parent process; closing writer.')
       break
   logging.info(
       'Wrote %d examples over %d batches. Closing writer.',
@@ -784,7 +785,11 @@ def call_variants(
   # Reserving all GPU memory up front makes each GPU's first use take tens of
   # seconds to minutes on ROCm when several GPUs share one process.
   for gpu in tf.config.list_physical_devices('GPU'):
-    tf.config.experimental.set_memory_growth(gpu, True)
+    try:
+      tf.config.experimental.set_memory_growth(gpu, True)
+    except RuntimeError as e:
+      # Raised when this process has already initialized its GPUs.
+      logging.warning('Could not enable GPU memory growth: %s', e)
   strategy = tf.distribute.MirroredStrategy()
   logging.info('Number of devices: %d', strategy.num_replicas_in_sync)
 
@@ -979,7 +984,8 @@ def call_variants(
             debugging_true_label_mode,
         ),
         # Writers wait while this process lives; if it raises, exit must not
-        # wait for them. Normal runs still stop and join them below.
+        # wait for them, and their partial shards are left behind. Normal runs
+        # still stop and join them below.
         daemon=True,
     )
     all_processes.append(post_processing_process)
@@ -998,6 +1004,9 @@ def call_variants(
     return strategy.run(predict_step, args=(inputs,))
 
   for distributed_inputs in dist_dataset:
+    # A dead writer no longer drains its queue; stop now, not at the end.
+    if any(p.exitcode is not None for p in all_processes):
+      break
     (
         predictions_per_replica,
         image_encodes_per_replica,
