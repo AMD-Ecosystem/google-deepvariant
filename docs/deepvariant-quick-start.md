@@ -200,16 +200,20 @@ sudo docker run \
 
 Notes for ROCm GPU runs:
 
-*   **Use one GPU per `call_variants` process.** Pick it with
-    `-e HIP_VISIBLE_DEVICES=<id>`. With several GPUs visible, `call_variants`
-    is slower than on one GPU and can hang on exit. To use more GPUs, run one
-    container per GPU, each on its own sample or shard.
+*   **For the most throughput, run one `call_variants` process per GPU.** Pick
+    the GPU with `-e HIP_VISIBLE_DEVICES=<id>` and run one container per GPU,
+    each on its own sample or shard. One container can also use several GPUs
+    and exits cleanly, but scales sublinearly: on 8 MI350X GPUs it runs about 3
+    times as fast as on one GPU at whole-genome scale.
 *   **Keep MIOpen's tuning database and kernels between runs.** The first GPU
-    run tunes and compiles convolution kernels (about 17 seconds). Mount a
-    host directory at `/var/cache/miopen` and later runs reuse them:
-    `-v "${HOME}/.cache/deepvariant-miopen:/var/cache/miopen"`. The cache is
+    run tunes and compiles convolution kernels (about 17 seconds). Create a
+    host directory with `mkdir -p "${HOME}/.cache/deepvariant-miopen"` and
+    mount it with `-v "${HOME}/.cache/deepvariant-miopen:/var/cache/miopen"`
+    so later runs reuse them. Create it before the first run: a directory that
+    Docker creates is owned by root, and containers started with `--user`
+    cannot write to it. The cache is
     keyed by MIOpen version and GPU architecture, so one directory can be
-    shared across images and GPUs.
+    shared across images, GPUs, and containers running at the same time.
 *   **The GPU pays off on large inputs.** Without that cache, start-up and
     kernel compilation add about 30 seconds, so a single chromosome can run
     faster on CPU; a whole genome runs faster on the GPU.
