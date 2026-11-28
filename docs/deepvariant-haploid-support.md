@@ -50,8 +50,8 @@ Homozygous alternaate:  likelihood(ALT1,ALT1)
 So the likelihood vector looks like: `L={L[(REF, REF)], L[(REF, ALT1)], L[(ALT1,
 ALT1)]}` In the post processing step we set `L[(REF, ALT1)] = 0` as that is a
 likelihood associated with heterozygous genotype and heterozygous calling is
-excluded in haploid regions. The likelihood vector becomes: `L={L[(REF, REF), 0,
-L(ALT1, ALT1)]}`. Then we normalize the likelihood vector and assign the
+excluded in haploid regions. The likelihood vector becomes: `L={L[(REF, REF)], 0, L[(ALT1, ALT1)]}`.
+Then we normalize the likelihood vector and assign the
 genotype based on the adjusted values from the vector.
 
 We have added extra logic in the `make_examples` stage to adjust
