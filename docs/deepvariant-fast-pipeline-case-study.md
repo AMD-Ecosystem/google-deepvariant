@@ -80,7 +80,7 @@ gcloud storage cp gs://deepvariant/pacbio-case-study-testdata/HG003.SPRQ.pacbio.
 ## Run DeepVariant pipeline on chromosome 20 alignments
 
 `fast_pipeline` binary in DeepVariant docker allows to run `make_examples` and
-`call_variant` stages of DeepVariant in stream mode. Here is the command line to
+`call_variants` stages of DeepVariant in stream mode. Here is the command line to
 run the `fast_pipeline`
 
 ### Prepare files containing command line parameters for all `DeepVariant` binaries
