@@ -38,7 +38,7 @@ Insertions have ALT longer than REF, where deletions are the opposite. SNPs have
 both ALT and REF of one base. Biallelic variants are those where there is only
 one alternate allele, while multiallelic variants have more than one alternate
 allele. Each variant is only counted once. Multi-allelic variants will be listed
-as “Mutliallelic_Deletion/Insertion/SNP” only if all alternate alleles are of
+as “Multiallelic_Deletion/Insertion/SNP” only if all alternate alleles are of
 the same type (e.g. all insertions) or as “Multiallelic_Complex” if not all
 alleles are of the same type. RefCalls are candidates that were determined to
 match the reference and are therefore not variants, although they are included

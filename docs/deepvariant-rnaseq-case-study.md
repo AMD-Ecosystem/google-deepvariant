@@ -30,7 +30,7 @@ steps.
 
 ### Setup directories
 
-Lets first create directories to organize files.
+Let's first create directories to organize files.
 
 ```bash
 mkdir -p data benchmark reference model output happy

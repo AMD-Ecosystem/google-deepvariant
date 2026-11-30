@@ -103,7 +103,7 @@ accuracy either way.
 
 Third, if you are providing `--regions` or other similar arguments these should
 refer to contigs present in the reference genome. These arguments accept
-space-separated lists, so all of the follow examples are valid arguments for
+space-separated lists, so all of the following examples are valid arguments for
 `--regions` or similar arguments:
 
 *   `--regions chr20` => only process all of chromosome 20

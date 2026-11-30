@@ -85,7 +85,7 @@ runtime while minimizing degradation in accuracy.
 
 ### Runtime vs Number of calls made per model
 
-The small model effects the total runtime in multiple ways:
+The small model affects the total runtime in multiple ways:
 
 *   An added classification computation occurs during `make_examples`. This
     exerts an additive effect on runtime.
@@ -120,7 +120,7 @@ The behavior of the small model is fully customizable:
     to be called by the small model.
 
 *   `--make_examples_extra_args "small_model_indel_gq_threshold=<VALUE>"`:
-    Specifies the GQ thresholds for INDELs. Setting it to `-1` disabled all
+    Specifies the GQ thresholds for INDELs. Setting it to `-1` disables all
     INDELs to be called by the small model.
 
 ## What about multi-allelic variants?

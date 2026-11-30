@@ -55,7 +55,7 @@ curl ${FTPDIR}/HG004_NA24143_mother/NISTv4.2.1/GRCh38/HG004_GRCh38_1_22_v4.2.1_b
 
 We'll use HG002, HG003, HG004 PacBio HiFi WGS reads publicly available from the
 [PrecisionFDA Truth v2 Challenge](https://precision.fda.gov/challenges/10).
-These reads have been aligned to the GRCh38_no_alt_analysis reference using
+These reads have been aligned to the GRCh38_no_alt_analysis_set reference using
 [pbmm2](https://github.com/PacificBiosciences/pbmm2).
 
 ```bash
