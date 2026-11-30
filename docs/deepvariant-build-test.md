@@ -3,7 +3,7 @@
 DeepVariant comes with scripts to build it on Ubuntu 20.04. It can likely be
 built and run on other unix-based systems with some minimal modifications to
 these scripts. One way to get access to a machine running Ubuntu is through a
-cloud computing platform like Google Cloud Engine.
+cloud computing platform like Google Compute Engine.
 
 First install the [Google Cloud SDK](https://cloud.google.com/sdk/downloads),
 because we will need to use its `gsutil` command to fetch some dependencies.
@@ -55,7 +55,7 @@ the default NVIDIA/CUDA and CPU builds are unaffected.
 Select the ROCm backend with `DV_GPU_BACKEND=rocm` and build from
 `Dockerfile.rocm` (the upstream `Dockerfile` is left unchanged). On a plain
 `ubuntu:24.04` base, `run-prereq.sh` pip-installs the ROCm SDK and AMD's ROCm
-build of TensorFlow (`tensorflow-rocm`) from AMD's package indexes -- so no
+build of TensorFlow (`tensorflow-rocm`) from AMD's package indexes — so no
 CUDA/cuDNN or TensorRT is installed, and there is no dependency on an AMD
 prebuilt image (which usually lags a new ROCm release, whereas the wheels are
 published earlier):

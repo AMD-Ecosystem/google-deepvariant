@@ -73,7 +73,7 @@ curl ${HTTPDIR}/HG004.novaseq.pcr-free.35x.dedup.grch38_no_alt.chr20.bam.bai > i
 
 DeepTrio pipeline consists of 4 steps: `make_examples`, `call_variants`,
 `postprocess_variants` and `GLnexus merge`. It is possible to run DeepTrio with
-one command using the `run_deepvariant` script. GLnexus is run as a separate
+one command using the `run_deeptrio` script. GLnexus is run as a separate
 command.
 
 ### Running on a CPU-only machine
