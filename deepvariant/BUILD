@@ -996,7 +996,11 @@ py_test(
     name = "call_variants_test",
     size = "large",
     srcs = ["call_variants_test.py"],
-    data = [":testdata"],
+    # call_variants.py loads this op library from runfiles at import time.
+    data = [
+        ":testdata",
+        "examples_from_stream.so",
+    ],
     deps = [
         ":call_variants_lib",
         ":dv_utils",
