@@ -211,8 +211,10 @@ Slim platform. So they are not compatible with `1.6.0` anymore.
 
 ## Can call_variants be run on multiple GPUs?
 
-No. Although possible, we have not implemented the multi-GPU capability in GPU
-inference yet.
+Yes. `call_variants` runs one replica per visible GPU. Choose the GPUs with
+`HIP_VISIBLE_DEVICES` (ROCm) or `CUDA_VISIBLE_DEVICES` (CUDA). Multi-GPU runs
+are tested on AMD Instinct GPUs with ROCm; see the ROCm notes in the
+[quick start](deepvariant-quick-start.md).
 
 ## Can model_train be run on multiple GPUs?
 
