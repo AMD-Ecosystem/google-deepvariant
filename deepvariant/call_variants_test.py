@@ -32,6 +32,7 @@ import queue
 from unittest import mock
 
 from absl import flags
+from absl.testing import absltest
 from absl.testing import flagsaver
 from absl.testing import parameterized
 import ml_collections
@@ -42,7 +43,6 @@ from deepvariant import dv_utils
 from deepvariant import keras_modeling
 from deepvariant import testdata
 from deepvariant.protos import deepvariant_pb2
-from absl import absltest
 from third_party.nucleus.io import sharded_file_utils
 from third_party.nucleus.io import tfrecord
 
