@@ -1,0 +1,135 @@
+.. SPDX-FileCopyrightText: Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
+.. SPDX-License-Identifier: Apache-2.0
+
+.. meta::
+   :description: Supported features and limitations of DeepVariant on ROCm, including GPU-accelerated stages, model types, and known limitations.
+   :keywords: ROCm-LS, life sciences, DeepVariant on ROCm supported features, DeepVariant limitations
+
+.. _deepvariant-features:
+
+********************************
+Supported features and limitations
+********************************
+
+This page describes which DeepVariant features and pipeline stages are GPU-accelerated on
+AMD Instinct™ GPUs with ROCm, which run on CPU, and any known limitations of the ROCm port.
+
+GPU-accelerated stages
+======================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 20 15 45
+
+   * - Pipeline stage
+     - Executable
+     - Compute
+     - Notes
+   * - **call_variants**
+     - ``call_variants``
+     - GPU (ROCm)
+     - CNN inference via TensorFlow on ROCm. Uses all visible GPUs; select GPUs with
+       ``HIP_VISIBLE_DEVICES``. Falls back to CPU when no GPU is visible.
+   * - make_examples
+     - ``make_examples``
+     - CPU only
+     - Nucleus C++ + pybind11 pileup rendering, plus the v1.10 small model, which calls
+       high-confidence sites on CPU. Parallelized across CPU cores with ``--num_shards``.
+   * - postprocess_variants
+     - ``postprocess_variants``
+     - CPU only
+     - Merges small-model and CNN calls; sorting and VCF/gVCF generation. GPU acceleration
+       not applicable.
+
+Supported model types
+=====================
+
+All upstream DeepVariant v1.10 model checkpoints are included in the ROCm image
+(``/opt/models/``):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 25 25 15
+
+   * - Model type
+     - ``--model_type`` flag
+     - Use case
+     - GPU validated
+   * - Whole Genome Sequencing (Illumina)
+     - ``WGS``
+     - Short-read WGS
+     - Yes (whole genome and chr20, MI355X; accuracy matches upstream)
+   * - Whole Exome Sequencing
+     - ``WES``
+     - Short-read WES
+     - Not yet
+   * - PacBio HiFi
+     - ``PACBIO``
+     - Long-read HiFi
+     - Yes (chr20, MI355X; accuracy matches upstream)
+   * - Oxford Nanopore (R10.4)
+     - ``ONT_R104``
+     - Long-read ONT
+     - Not yet
+   * - Hybrid PacBio + Illumina
+     - ``HYBRID_PACBIO_ILLUMINA``
+     - Hybrid reads
+     - Not yet
+   * - PacBio Kinnex / MAS-Seq
+     - ``MASSEQ``
+     - Long-read full-length RNA (MAS-Seq)
+     - Not yet
+   * - RNA-seq (Illumina)
+     - ``RNASEQ``
+     - Short-read RNA-seq
+     - Not yet
+
+All model types use the same TensorFlow on ROCm inference path in ``call_variants``. "Not yet"
+means no end-to-end run with that model's data has been recorded on ROCm.
+
+Supported pipeline variants
+===========================
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 30 45
+
+   * - Pipeline
+     - Entry point
+     - GPU support
+   * - DeepVariant (germline)
+     - ``run_deepvariant``
+     - Yes — ``call_variants`` stage (image: ``Dockerfile.rocm``; validated)
+   * - DeepTrio (trio/duo calling)
+     - ``run_deeptrio``
+     - ``call_variants`` stage (image: ``Dockerfile.deeptrio.rocm``; not yet validated)
+   * - DeepSomatic (somatic calling)
+     - ``run_deepsomatic``
+     - ``call_variants`` stage (image: ``Dockerfile.deepsomatic.rocm``; not yet validated)
+   * - Pangenome-aware DeepVariant
+     - ``run_pangenome_aware_deepvariant``
+     - ``call_variants`` stage (image: ``Dockerfile.pangenome_aware_deepvariant.rocm``; not yet validated)
+
+Known limitations
+=================
+
+- **TensorFlow pinned to 2.19.1:** DeepVariant's Bazel 6.5.0 / WORKSPACE build cannot use
+  TensorFlow 2.20+ (which requires Bazel 7 / Bzlmod), so the ROCm build uses
+  tensorflow-rocm 2.19.1 instead of upstream's 2.16.1. Expect small numeric differences in
+  QUAL as noted above.
+
+- **make_examples not GPU-accelerated:** The pileup image rendering stage is C++ /
+  CPU-bound and does not use the GPU.
+
+- **GPU start-up:** About 30 s per run. Mount a host directory at ``/var/cache/miopen`` to
+  keep MIOpen's compiled kernels and tuning database between runs; later runs then skip about
+  17 s. Create the directory before the first run, otherwise Docker creates it owned by root.
+
+- **GPU output is not bit-for-bit repeatable:** Repeated GPU runs might differ in QUAL or PL
+  on a few records; genotypes and filters are unaffected.
+
+- **DeepTrio, DeepSomatic, pangenome-aware DeepVariant:** ROCm Dockerfiles are provided but
+  these pipelines have not yet been validated on ROCm.
+
+- **Training not validated:** GPU-accelerated model training is not part of this release
+  scope. Inference (``call_variants``) only.
