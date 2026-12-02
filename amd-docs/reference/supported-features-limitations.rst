@@ -99,7 +99,7 @@ Supported pipeline variants
      - GPU support
    * - DeepVariant (germline)
      - ``run_deepvariant``
-     - Yes — ``call_variants`` stage (image: ``Dockerfile.rocm``; validated)
+     - GPU-accelerated. ``call_variants`` stage (image: ``Dockerfile.rocm``; validated)
    * - DeepTrio (trio/duo calling)
      - ``run_deeptrio``
      - ``call_variants`` stage (image: ``Dockerfile.deeptrio.rocm``; not yet validated)
@@ -118,8 +118,8 @@ Known limitations
   tensorflow-rocm 2.19.1 instead of upstream's 2.16.1. Expect small numeric differences in
   QUAL as noted above.
 
-- **make_examples not GPU-accelerated:** The pileup image rendering stage is C++ /
-  CPU-bound and does not use the GPU.
+- **make_examples not GPU-accelerated:** The pileup image rendering stage uses C++ and
+  is CPU-bound; it does not use the GPU.
 
 - **GPU start-up:** About 30 s per run. Mount a host directory at ``/var/cache/miopen`` to
   keep MIOpen's compiled kernels and tuning database between runs; later runs then skip about

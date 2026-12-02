@@ -44,7 +44,7 @@ System requirements
      - Image: Ubuntu 24.04.
 
        Host: any Linux distribution with the ``amdgpu`` driver and
-       Docker — the host need not match the image OS or carry a ROCm installation.
+       Docker (the host need not match the image OS or carry a ROCm installation).
      - MI300X or MI325X (gfx942); MI355X (gfx950)
      - 3.12 (bundled in the image)
      - tensorflow-rocm 2.19.1 (``2.19.1+rocm10.0.0``)
@@ -158,8 +158,8 @@ matches ``run_deepvariant``.
 Build from source
 =================
 
-To build the ROCm-enabled Docker image from the AMD fork — the same build that produces
-``rocm/deepvariant:1.10.0`` — allow about 15 minutes on a 32-core host:
+To build the ROCm-enabled Docker image from the AMD fork (the same build that produces
+``rocm/deepvariant:1.10.0``), allow about 15 minutes on a 32-core host:
 
 .. code-block:: bash
 

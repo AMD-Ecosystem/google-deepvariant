@@ -64,3 +64,4 @@ autodoc_default_options = {
 html_title = f"{project} documentation"
 
 external_projects_current_project = "DeepVariant on ROCm"
+external_projects_remote_repository="" 

@@ -21,7 +21,7 @@ on ROCm 10.0.0. No model weights, C++ kernels, or inference logic are modified; 
 scripts differ from upstream. The same Docker-based workflow, command-line flags, and model
 checkpoints used with upstream DeepVariant work without modification.
 
-The DeepVariant on ROCm key features include:
+DeepVariant on ROCm includes the following key features:
 
 - **GPU-accelerated variant calling:** The ``call_variants`` CNN inference stage runs on AMD
   Instinct™ GPUs via TensorFlow on ROCm.
