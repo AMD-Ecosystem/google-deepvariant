@@ -39,6 +39,10 @@ DeepVariant on ROCm includes the following key features:
 - **End-to-end AMD pipeline:** Integrates with AMD GPU-accelerated minimap2 for alignment
   through variant calling on AMD Instinct GPUs.
 
+.. note::
+
+  DeepVariant on ROCm is in an early access state. Running production workloads is not recommended.
+
 The code is open and hosted at `<https://github.com/AMD-Ecosystem/google-deepvariant>`_.
 
 The documentation is structured as follows:
