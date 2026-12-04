@@ -15,7 +15,7 @@ This page describes which DeepVariant features and pipeline stages run on AMD In
 
 GPU-accelerated stages
 ======================
-
+DeepVariant has three pipeline stages; the following table shows which run on GPU and which are CPU-only:
 .. list-table::
    :header-rows: 1
    :widths: 20 20 15 45
