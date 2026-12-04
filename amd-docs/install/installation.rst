@@ -107,10 +107,10 @@ Supported ``--model_type`` values: ``WGS``, ``WES``, ``PACBIO``, ``ONT_R104``,
 
 .. tip::
 
-   On a host with several GPUs, add ``-e HIP_VISIBLE_DEVICES=<id>`` so each run uses one GPU,
-   and run one container per GPU to use more. To skip about 17 s of GPU start-up on later runs,
-   persist MIOpen's kernel cache by adding
-   ``-v "${HOME}/.cache/miopen:/root/.cache/miopen" -v "${HOME}/.config/miopen:/root/.config/miopen"``.
+   ``call_variants`` uses every GPU visible to the container; add ``-e HIP_VISIBLE_DEVICES=<id>``
+   to choose which. To shorten GPU start-up on later runs (from about 32 s to about 14 s), create
+   ``${HOME}/.cache/deepvariant-miopen`` before the first run, then add
+   ``-v "${HOME}/.cache/deepvariant-miopen:/var/cache/miopen"``.
 
 4. Run the hybrid pipeline
 --------------------------
