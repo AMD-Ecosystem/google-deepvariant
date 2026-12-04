@@ -44,7 +44,9 @@ Supported model types
 =====================
 
 All upstream DeepVariant v1.10 model checkpoints are included in the ROCm image
-(``/opt/models/``):
+(``/opt/models/``), but GPU-accelerated validation on ROCm currently covers only some model
+types. The following table lists each model type's ``--model_type`` flag, use case, and GPU
+validation status:
 
 .. list-table::
    :header-rows: 1
