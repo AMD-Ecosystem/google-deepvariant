@@ -59,7 +59,7 @@ validation status:
    * - Whole Genome Sequencing (Illumina)
      - ``WGS``
      - Short-read WGS
-     - Yes (whole genome and chr20, MI355X; accuracy matches upstream)
+     - Yes (whole genome, 1 and 8 MI355X; accuracy matches upstream)
    * - Whole Exome Sequencing
      - ``WES``
      - Short-read WES
