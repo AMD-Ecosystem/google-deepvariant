@@ -110,11 +110,12 @@ Supported ``--model_type`` values: ``WGS``, ``WES``, ``PACBIO``, ``ONT_R104``,
 Hybrid pipeline
 ===============
 
-Running the stages separately is optional; ``run_deepvariant`` in the ROCm image runs all three
-stages on a GPU node. Splitting the stages is useful on clusters where CPU-heavy
-``make_examples`` should run on CPU-only nodes and only ``call_variants`` is scheduled on a
-GPU node. The same ROCm image is used for every stage; only stage 2 needs the GPU devices.
-The v1.10 small-model flags (``--checkpoint``, ``--checkpoint_json``,
+DeepVariant runs in three stages: ``make_examples``, ``call_variants``, and
+``postprocess_variants``. Running them as separate steps is optional — ``run_deepvariant`` in
+the ROCm image runs all three on a single GPU node. Splitting them is useful on clusters where
+CPU-heavy ``make_examples`` should run on CPU-only nodes and only ``call_variants`` is scheduled
+on a GPU node. The same ROCm image is used for every stage; only ``call_variants`` needs the GPU
+devices. The v1.10 small-model flags (``--checkpoint``, ``--checkpoint_json``,
 ``--call_small_model_examples``, ``--small_model_cvo_records``) are required for output that
 matches ``run_deepvariant``.
 
