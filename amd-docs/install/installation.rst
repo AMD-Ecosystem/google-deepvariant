@@ -210,7 +210,7 @@ Environment variables
 =====================
 
 No extra environment variables are required; the image already sets ``LD_LIBRARY_PATH`` to
-the bundled ROCm libraries and ``TF_USE_LEGACY_KERAS=1``. The following are optional:
+the bundled ROCm libraries and ``TF_USE_LEGACY_KERAS=1``. The following environment variables are optional:
 
 .. list-table::
    :header-rows: 1
