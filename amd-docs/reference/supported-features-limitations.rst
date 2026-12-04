@@ -128,8 +128,9 @@ Known limitations
   MIOpen's compiled kernels and tuning database between runs; later runs then start in about
   14 s. Create the directory before the first run, otherwise Docker creates it owned by root.
 
-- **GPU output is not bit-for-bit repeatable:** Repeated GPU runs might differ in QUAL or PL
-  on a few records; genotypes and filters are unaffected.
+- **GPU output is not bit-identical to CPU output:** GPU runs can differ from CPU runs, and
+  1-GPU from 8-GPU runs, in QUAL or PL on about 0.004% of records; genotypes and filters are
+  unaffected.
 
 - **DeepTrio, DeepSomatic, pangenome-aware DeepVariant:** ROCm Dockerfiles are provided but
   these pipelines have not yet been validated on ROCm.
