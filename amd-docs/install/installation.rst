@@ -218,7 +218,7 @@ the bundled ROCm libraries and ``TF_USE_LEGACY_KERAS=1``. The following environm
      - Value
      - Purpose
    * - ``HIP_VISIBLE_DEVICES``
-     - e.g. ``0``
+     - GPU index, such as ``0``, ``1``, and so on
      - Select one GPU per ``call_variants`` process. With several GPUs visible,
        ``call_variants`` runs slower than on one GPU and might hang on exit; run one
        container per GPU to use more of them.
