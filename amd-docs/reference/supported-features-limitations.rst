@@ -88,7 +88,7 @@ means no end-to-end run with that model's data has been recorded on ROCm.
 
 Supported pipeline variants
 ===========================
-
+ROCm images are also provided for DeepVariant's related pipelines, which have differing levels of GPU validation:
 .. list-table::
    :header-rows: 1
    :widths: 25 30 45
