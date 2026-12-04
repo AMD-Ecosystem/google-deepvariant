@@ -76,9 +76,10 @@ Confirm that TensorFlow inside the container sees your AMD Instinct GPU:
 3. Run DeepVariant
 ---------------
 
-The example below uses the upstream quick-start test data (``NA12878_S1.chr20.10_10p1mb.bam``
-and ``ucsc.hg19.chr20.unittest.fasta``). It completes in about 30 seconds on one MI355X. For
-your own data, change ``--model_type``, ``--ref``, ``--reads``, and ``--regions``, and set
+The example below uses the upstream quick-start test data from
+``https://storage.googleapis.com/deepvariant/quickstart-testdata/`` (``NA12878_S1.chr20.10_10p1mb.bam``
+and ``ucsc.hg19.chr20.unittest.fasta``, each with its index). It completes in about 25 seconds on one
+MI355X. For your own data, change ``--model_type``, ``--ref``, ``--reads``, and ``--regions``, and set
 ``--num_shards`` to the number of CPU cores to use for ``make_examples``.
 
 .. code-block:: bash
