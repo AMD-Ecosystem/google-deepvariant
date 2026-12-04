@@ -174,8 +174,7 @@ To build the ROCm-enabled Docker image from the AMD fork (the same build that pr
      --build-arg=DV_GFX_ARCH="gfx942;gfx950" \
      -t deepvariant_rocm:1.10.0 .
 
-The ROCm version, GPU architectures, and package indexes are build arguments of
-``Dockerfile.rocm``:
+``Dockerfile.rocm`` exposes the following build arguments to control the ROCm version, TensorFlow-ROCm version, GPU architectures, and pip package indexes:
 
 .. list-table::
    :header-rows: 1
