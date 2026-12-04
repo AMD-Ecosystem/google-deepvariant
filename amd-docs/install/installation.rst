@@ -157,8 +157,7 @@ matches ``run_deepvariant``.
 Build from source
 =================
 
-To build the ROCm-enabled Docker image from the AMD fork (the same build that produces
-``rocm/deepvariant:1.10.0``), allow about 15 minutes on a 32-core host:
+Building the ROCm-enabled Docker image from the AMD fork (the same build that produces ``rocm/deepvariant:1.10.0``) takes about 15 minutes on a 32-core host:
 
 .. code-block:: bash
 
