@@ -20,11 +20,6 @@ subtrees:
   - url: https://github.com/google/deepvariant
     title: DeepVariant upstream documentation
 
-- caption: Related content
-  entries:
-  - url: https://TODO-deepvariant-blog
-    title: DeepVariant on ROCm blog
-
 - caption: About
   entries:
   - file: license

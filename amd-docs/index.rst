@@ -59,10 +59,6 @@ The documentation is structured as follows:
     * :doc:`reference/supported-features-limitations`
     * `DeepVariant upstream documentation <https://github.com/google/deepvariant>`_
 
-  .. grid-item-card:: Related content
-
-    * `DeepVariant on ROCm blog <https://TODO-deepvariant-blog>`_
-
   .. grid-item-card:: About
 
     * :doc:`license`
