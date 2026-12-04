@@ -40,16 +40,14 @@ System requirements
      - Python
      - TensorFlow
      - Container engine
-   * - 10.0.0 (bundled in the image; host ``amdgpu`` driver validated: 6.16.6 and 6.16.13)
-     - Image: Ubuntu 24.04.
-
-       Host: any Linux distribution with the ``amdgpu`` driver and
-       Docker (the host need not match the image OS or carry a ROCm installation).
-     - MI300X or MI325X (gfx942); MI355X (gfx950)
-     - 3.12 (bundled in the image)
+   * - 10.0.0 (bundled in the Docker image)
+     - Host: any Linux distribution with the ``amdgpu`` driver and
+       Docker
+     - MI300X, MI325X, or MI355X
+     - 3.12 (bundled in the Docker image)
      - tensorflow-rocm 2.19.1 (``2.19.1+rocm10.0.0``)
-     - Docker Engine (validated with 20.10.21) with access to ``/dev/kfd`` and ``/dev/dri``;
-       ~11 GB of free disk for the image
+     - Docker Engine with access to ``/dev/kfd`` and ``/dev/dri``.
+       Host needs ~11 GB of free disk for the image.
 
 Pull the image
 ==============
