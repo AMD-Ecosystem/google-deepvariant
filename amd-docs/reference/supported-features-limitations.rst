@@ -11,8 +11,7 @@
 Supported features and limitations
 ********************************
 
-This page describes which DeepVariant features and pipeline stages are GPU-accelerated on
-AMD Instinct™ GPUs with ROCm, which run on CPU, and any known limitations of the ROCm port.
+This page describes which DeepVariant features and pipeline stages run on AMD Instinct™ GPUs with ROCm acceleration and which run on CPU only, along with any known limitations of the ROCm port.
 
 GPU-accelerated stages
 ======================
