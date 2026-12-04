@@ -1,7 +1,11 @@
 % SPDX-FileCopyrightText: Copyright (C) 2026 Advanced Micro Devices, Inc. All rights reserved.
-% SPDX-License-Identifier: Apache-2.0
+% SPDX-License-Identifier: BSD 3-Clause
 
 # License
+
+The AMD ROCm port of DeepVariant is distributed under the BSD 3-Clause License, consistent with the upstream Google DeepVariant license. 
+
+AMD modifications to the codebase are Copyright (C) 2026 Advanced Micro Devices, Inc. and are licensed under the same BSD 3-Clause terms.
 
 ## BSD 3-Clause License
 
