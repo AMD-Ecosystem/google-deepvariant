@@ -122,9 +122,11 @@ Known limitations
 - **make_examples not GPU-accelerated:** The pileup image rendering stage uses C++ and
   is CPU-bound; it does not use the GPU.
 
-- **GPU start-up:** About 30 s per run. Mount a host directory at ``/var/cache/miopen`` to
-  keep MIOpen's compiled kernels and tuning database between runs; later runs then skip about
-  17 s. Create the directory before the first run, otherwise Docker creates it owned by root.
+- **GPU start-up overhead:** Each ``call_variants`` run spends about 32 s on GPU start-up
+  (ROCm and TensorFlow initialization, model loading, and MIOpen kernel compilation) before
+  inference starts. As a workaround, mount a host directory at ``/var/cache/miopen`` to keep
+  MIOpen's compiled kernels and tuning database between runs; later runs then start in about
+  14 s. Create the directory before the first run, otherwise Docker creates it owned by root.
 
 - **GPU output is not bit-for-bit repeatable:** Repeated GPU runs might differ in QUAL or PL
   on a few records; genotypes and filters are unaffected.
