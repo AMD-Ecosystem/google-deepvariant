@@ -98,7 +98,7 @@ ROCm images are also provided for DeepVariant's related pipelines, which have di
      - GPU-accelerated stage
    * - DeepVariant (germline)
      - ``run_deepvariant``
-     - GPU-accelerated. ``call_variants`` stage (image: ``Dockerfile.rocm``; validated)
+     - ``call_variants`` stage (image: ``Dockerfile.rocm``; validated)
    * - DeepTrio (trio/duo calling)
      - ``run_deeptrio``
      - ``call_variants`` stage (image: ``Dockerfile.deeptrio.rocm``; not yet validated)
