@@ -25,7 +25,7 @@ DeepVariant has three pipeline stages; the following table shows which run on GP
      - Executable
      - Compute
      - Notes
-   * - **call_variants**
+   * - call_variants
      - ``call_variants``
      - GPU (ROCm)
      - CNN inference via TensorFlow on ROCm. Uses all visible GPUs; select GPUs with
