@@ -214,7 +214,7 @@ the bundled ROCm libraries and ``TF_USE_LEGACY_KERAS=1``. The following environm
    :header-rows: 1
    :widths: 30 15 55
 
-   * - Variable
+   * - Environment variable
      - Value
      - Purpose
    * - ``HIP_VISIBLE_DEVICES``
