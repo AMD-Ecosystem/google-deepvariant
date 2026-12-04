@@ -49,15 +49,19 @@ System requirements
      - Docker Engine with access to ``/dev/kfd`` and ``/dev/dri``.
        Host needs ~11 GB of free disk for the image.
 
+Installation by Docker image
+============================
+
 Pull the image
-==============
+--------------
+
 
 .. code-block:: bash
 
    docker pull rocm/deepvariant:1.10.0
 
 Verify GPU access
-=================
+-----------------
 
 Confirm that TensorFlow inside the container sees your AMD Instinct GPU:
 
@@ -70,7 +74,7 @@ Confirm that TensorFlow inside the container sees your AMD Instinct GPU:
    # Expected: TF 2.19.1 GPUs: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')]
 
 Run DeepVariant
-===============
+---------------
 
 The example below uses the upstream quick-start test data (``NA12878_S1.chr20.10_10p1mb.bam``
 and ``ucsc.hg19.chr20.unittest.fasta``). It completes in about 30 seconds on one MI355X. For
@@ -107,8 +111,8 @@ Supported ``--model_type`` values: ``WGS``, ``WES``, ``PACBIO``, ``ONT_R104``,
    persist MIOpen's kernel cache by adding
    ``-v "${HOME}/.cache/miopen:/root/.cache/miopen" -v "${HOME}/.config/miopen:/root/.config/miopen"``.
 
-Hybrid pipeline
-===============
+Run the hybrid pipeline
+-----------------------
 
 DeepVariant runs in three stages: ``make_examples``, ``call_variants``, and
 ``postprocess_variants``. Running them as separate steps is optional — ``run_deepvariant`` in
