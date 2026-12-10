@@ -41,8 +41,7 @@ System requirements
      - TensorFlow
      - Container engine
    * - 10.0.0 (bundled in the Docker image)
-     - Host: any Linux distribution with the ``amdgpu`` driver and
-       Docker
+     - Ubuntu 24.04 (included in the Docker image)
      - MI300X, MI325X, or MI355X
      - 3.12 (bundled in the Docker image)
      - tensorflow-rocm 2.19.1 (``2.19.1+rocm10.0.0``)
