@@ -11,7 +11,7 @@
 Installing DeepVariant on ROCm
 ******************************
 
-This page covers system requirements, installation, and verification for DeepVariant on ROCm.
+This page covers system requirements, installation, and verification for DeepVariant on ROCm with AMD Instinct™ GPUs.
 
 DeepVariant on ROCm is delivered as a Docker image, which is the recommended installation
 method. The image bundles the ROCm 10.0.0 runtime libraries, TensorFlow on ROCm 2.19.1, all
@@ -36,7 +36,7 @@ System requirements
 
    * - ROCm version
      - OS
-     - AMD Instinct™ GPU
+     - AMD Instinct GPU
      - Python
      - TensorFlow
      - Container engine
