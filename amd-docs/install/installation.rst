@@ -40,10 +40,10 @@ System requirements
      - Python
      - TensorFlow
      - Container engine
-   * - 10.0.0 (bundled in the Docker image)
-     - Ubuntu 24.04 (included in the Docker image)
+   * - 10.0.0
+     - Ubuntu 24.04
      - MI300X, MI325X, or MI355X
-     - 3.12 (bundled in the Docker image)
+     - 3.12
      - tensorflow-rocm 2.19.1 (``2.19.1+rocm10.0.0``)
      - Docker Engine with access to ``/dev/kfd`` and ``/dev/dri``.
        Host needs ~11 GB of free disk for the image.
