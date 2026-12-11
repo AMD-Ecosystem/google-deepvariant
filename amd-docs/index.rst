@@ -16,8 +16,8 @@ DeepVariant is Google's deep-learning germline variant caller that transforms ra
 It runs as a three-stage pipeline: ``make_examples`` and ``postprocess_variants`` run on CPU,
 while the ``call_variants`` inference stage runs on GPU.
 
-DeepVariant on ROCm is a framework-transparent port built against AMD's TensorFlow on ROCm 2.19.1
-on ROCm 10.0.0. No model weights, C++ kernels, or inference logic are modified; only the build
+DeepVariant on ROCm is a framework-transparent port built against AMD's TensorFlow on ROCm. 
+No model weights, C++ kernels, or inference logic are modified; only the build
 scripts differ from upstream. The same Docker-based workflow, command-line flags, and model
 checkpoints used with upstream DeepVariant work without modification.
 
@@ -36,7 +36,8 @@ DeepVariant on ROCm includes the following key features:
 - **All model types included:** WGS (Illumina), WES, PACBIO, ONT_R104,
   HYBRID_PACBIO_ILLUMINA, MASSEQ, and RNASEQ checkpoints are shipped in the image.
 
-- **End-to-end AMD pipeline:** Integrates with AMD GPU-accelerated minimap2 for alignment
+- **End-to-end AMD pipeline:** Integrates with AMD GPU-accelerated
+  `minimap2 <https://rocm.docs.amd.com/projects/minimap2/en/docs-26.11/>`_ for alignment
   through variant calling on AMD Instinct GPUs.
 
 .. note::

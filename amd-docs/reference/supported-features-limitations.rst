@@ -86,7 +86,7 @@ validation status:
      - Short-read RNA-seq
      - No
 
-All model types use the same TensorFlow on ROCm inference path in ``call_variants``. "Not yet"
+All model types use the same TensorFlow on ROCm inference path in ``call_variants``. "No"
 means no end-to-end run with that model's data has been recorded on ROCm.
 
 Supported pipeline variants

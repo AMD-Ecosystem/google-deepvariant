@@ -206,7 +206,7 @@ Building the ROCm-enabled Docker image from the AMD fork (the same build that pr
 DeepTrio, DeepSomatic, and pangenome-aware DeepVariant have matching
 ``Dockerfile.deeptrio.rocm``, ``Dockerfile.deepsomatic.rocm``, and
 ``Dockerfile.pangenome_aware_deepvariant.rocm`` files that take the same build arguments
-(not yet validated on ROCm).
+(not validated on ROCm).
 
 Environment variables
 =====================
