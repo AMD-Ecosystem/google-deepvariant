@@ -115,7 +115,7 @@ Supported ``--model_type`` values: ``WGS``, ``WES``, ``PACBIO``, ``ONT_R104``,
 --------------------------
 
 DeepVariant runs in three stages: ``make_examples``, ``call_variants``, and
-``postprocess_variants``. Running them as separate steps is optional — ``run_deepvariant`` in
+``postprocess_variants``. Running them as separate steps is optional: ``run_deepvariant`` in
 the ROCm image runs all three on a single GPU node. Splitting them is useful on clusters where
 CPU-heavy ``make_examples`` should run on CPU-only nodes and only ``call_variants`` is scheduled
 on a GPU node. The same ROCm image is used for every stage; only ``call_variants`` needs the GPU
