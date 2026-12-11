@@ -223,8 +223,7 @@ the bundled ROCm libraries and ``TF_USE_LEGACY_KERAS=1``. The following environm
      - Purpose
    * - ``HIP_VISIBLE_DEVICES``
      - GPU index, such as ``0``, ``1``, and so on
-     - Selects the GPUs ``call_variants`` uses; by default it uses every visible GPU. On a
-       whole genome, eight MI355X GPUs run ``call_variants`` about 1.6 times faster than one.
+     - Selects the GPUs ``call_variants`` uses; by default it uses every visible GPU.
    * - ``TF_FORCE_GPU_ALLOW_GROWTH``
      - ``true``
      - Allocate GPU memory on demand instead of reserving it all at start-up; useful when
