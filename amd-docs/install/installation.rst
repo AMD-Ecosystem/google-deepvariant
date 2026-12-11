@@ -7,9 +7,9 @@
 
 .. _installing-deepvariant:
 
-*****************************
+******************************
 Installing DeepVariant on ROCm
-*****************************
+******************************
 
 This page covers system requirements, installation, and verification for DeepVariant on ROCm.
 
@@ -73,7 +73,7 @@ Confirm that TensorFlow inside the container sees your AMD Instinct GPU:
    # Expected: TF 2.19.1 GPUs: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')]
 
 3. Run DeepVariant
----------------
+------------------
 
 The example below uses the upstream quick-start test data from
 ``https://storage.googleapis.com/deepvariant/quickstart-testdata/`` (``NA12878_S1.chr20.10_10p1mb.bam``
