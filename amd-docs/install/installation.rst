@@ -22,7 +22,13 @@ gfx942 and gfx950.
 .. note::
 
    DeepVariant requires an AMD Instinct GPU (MI300X, MI325X, or MI355X) with the
-   ``amdgpu`` kernel driver installed on the host. The ROCm 10.0.0 user-space libraries are
+   ``amdgpu`` kernel driver installed on the host. Select a supported ``amdgpu`` version for your system from `Kernel driver and firmware bundle support     <https://rocm.docs.amd.com/en/docs-10.0.0/about/release-notes.html#kernel-driver-and-firmware-bundle-support>`_ and follow the installation 
+   instructions for that driver version. After that, `configure GPU access 
+   <https://rocm.docs.amd.com/en/docs-10.0.0/install/rocm.html?fam=all&w=compute&os=ubuntu&ubuntu-ver=24.04&i=pkgman#configure-permissions-for-gpu-    access-  i-pkgman-i-pip-i-tar-os-ubuntu-os-debian-os-rhel-os-oracle-linux-os-rocky-linux-os-sles-os-wsl>`_ 
+   on the host.
+   
+   
+   The ROCm 10.0.0 user-space libraries are
    inside the image, so the host does not need a matching ROCm installation. All three stages
    (``make_examples``, ``call_variants``, ``postprocess_variants``) run in the same ROCm
    image; ``make_examples`` and ``postprocess_variants`` can also run on CPU-only nodes with
