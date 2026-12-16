@@ -63,3 +63,9 @@ The documentation is structured as follows:
   .. grid-item-card:: About
 
     * :doc:`license`
+
+To contribute to DeepVariant on ROCm, refer to
+`Contributing to DeepVariant on ROCm <https://github.com/AMD-Ecosystem/google-deepvariant/blob/amd-develop/CONTRIBUTING.md>`_.
+
+You can find licensing information on the
+:doc:`Licensing <license>` page.
