@@ -11,6 +11,10 @@
 DeepVariant on ROCm documentation
 **********************************
 
+.. important::
+
+  DeepVariant on ROCm is in an early access state. Running production workloads with the component is not recommended.
+
 DeepVariant is Google's deep-learning germline variant caller that transforms raw sequencing reads
 (BAM/CRAM) into high-accuracy VCF variant calls using a convolutional neural network (CNN).
 It runs as a three-stage pipeline: ``make_examples`` and ``postprocess_variants`` run on CPU,
@@ -39,10 +43,6 @@ DeepVariant on ROCm includes the following key features:
 - **End-to-end AMD pipeline:** Integrates with AMD GPU-accelerated
   `minimap2 <https://rocm.docs.amd.com/projects/minimap2/en/docs-26.11/>`_ for alignment
   through variant calling on AMD Instinct GPUs.
-
-.. note::
-
-  DeepVariant on ROCm is in an early access state. Running production workloads is not recommended.
 
 The code is open and hosted at `<https://github.com/AMD-Ecosystem/google-deepvariant>`_.
 
