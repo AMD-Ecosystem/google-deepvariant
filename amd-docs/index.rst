@@ -60,10 +60,6 @@ The documentation is structured as follows:
     * :doc:`reference/supported-features-limitations`
     * `DeepVariant upstream documentation <https://github.com/google/deepvariant>`_
 
-  .. grid-item-card:: About
-
-    * :doc:`license`
-
 To contribute to DeepVariant on ROCm, refer to
 `Contributing to DeepVariant on ROCm <https://github.com/AMD-Ecosystem/google-deepvariant/blob/amd-develop/CONTRIBUTING.md>`_.
 
