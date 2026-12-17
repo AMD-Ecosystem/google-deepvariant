@@ -113,30 +113,6 @@ ROCm images are also provided for DeepVariant's related pipelines, which have di
      - ``run_pangenome_aware_deepvariant``
      - ``call_variants`` stage (image: ``Dockerfile.pangenome_aware_deepvariant.rocm``; not validated)
 
-Validated GPU architectures
-===========================
-
-.. list-table::
-   :header-rows: 1
-
-   * - GPU
-     - Architecture
-     - Validation status
-   * - AMD Instinct MI300X
-     - gfx942
-     - Validated (ROCm 10.0.0)
-   * - AMD Instinct MI325X
-     - gfx942
-     - Validated (ROCm 10.0.0)
-   * - AMD Instinct MI355X
-     - gfx950
-     - Validated (ROCm 10.0.0)
-
-.. note::
-
-   AMD Instinct MI350X is expected to work because it shares the
-   same GPU architecture (gfx950) as MI355X.
-
 Known limitations
 =================
 
