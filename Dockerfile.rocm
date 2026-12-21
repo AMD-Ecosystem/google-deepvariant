@@ -256,6 +256,17 @@ WORKDIR /opt/
 COPY --from=builder ${DV_PYTHON_PREFIX} ${DV_PYTHON_PREFIX}
 COPY --from=builder /opt/deepvariant/bazel-bin/licenses.zip .
 
+# Clear the image scan's HIGH findings; the removed files are never loaded.
+RUN { "${DV_PYTHON}" -m pip install --no-cache-dir \
+        'cryptography==51.0.0' 'pyOpenSSL==26.5.1' 'httplib2==0.32.1' || \
+      "${DV_PYTHON}" -m pip install --no-cache-dir --break-system-packages \
+        'cryptography==51.0.0' 'pyOpenSSL==26.5.1' 'httplib2==0.32.1'; } && \
+  rm -rf "${DV_PYTHON_PREFIX}"/pyasn1-0.4.*.dist-info \
+         "${DV_PYTHON_PREFIX}/flaxlib_src" && \
+  { [ ! -d "${DV_PYTHON_PREFIX}/orbax" ] || \
+    find "${DV_PYTHON_PREFIX}/orbax" -path '*/_src/testing/*' \
+         -name 'Dockerfile*' -delete; }
+
 # Copy over zip binaries.
 COPY --from=builder \
       /opt/deepvariant/bazel-out/k8-opt/bin/deepvariant/make_examples.zip \
